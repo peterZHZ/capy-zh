@@ -19,21 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-THIRD-PARTY NOTICE
-
-This project is an unofficial UI localization helper for the Capy desktop
-application. It is not affiliated with, endorsed by, or sponsored by Capy or
-Scrapybara, Inc.
-
-The English source strings stored in src/dict.json are taken from the Capy
-application user interface for the sole purpose of producing a translation
-key. Capy and the Capy logo are trademarks of their respective owner; all
-rights to the original software and its interface text remain with the
-copyright holder.
-
-This project does not modify, repack, redistribute, or circumvent any part of
-the original software, and does not bypass any license or billing mechanism.
-
-The MIT license above applies only to the code authored in this repository.

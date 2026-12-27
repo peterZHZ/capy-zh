@@ -112,7 +112,7 @@ node tools/check-dict.js
 
 ## License
 
-MIT（仅适用于本项目代码），详见 [LICENSE](LICENSE)。
+MIT（仅适用于本项目代码），详见 [LICENSE](LICENSE)；界面文案版权说明见 [THIRD-PARTY-NOTICE.md](THIRD-PARTY-NOTICE.md)。
 
 ## 贡献
 
