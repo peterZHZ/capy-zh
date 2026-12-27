@@ -1,5 +1,16 @@
 # 更新日志
 
+## 0.1.1 — 2026-12-27
+
+修复与增补。
+
+- 修复：超长会话（百万级 token、数千条消息）在冷启动时会一直停在 “Loading conversation”。原因是注入层在应用 hydration 阶段就改写 DOM，且首次渲染时逐节点同步扫描，主线程被占满。现在改为等界面真正渲染完成（`readyState=complete` 且不再是加载占位文案）后再注入，并把变更处理改成批处理 + 单次扫描时间预算；长页面（节点数 > 15000）不再做 5 秒全量兜底扫描，交给 `MutationObserver` 增量处理。
+- 词典 1240 → 1253 条：
+  - 输入框占位符改版后的写法（`Ask anything, @ to mention, / for commands` 及其分段）
+  - 用量面板：`Charged by Capy`、`Cost`、`Token types`、`Cached`、`Cache write`、`By cost`，模板规则 `Charged by …`、`N% cache hit`
+  - 上下文面板：`Context`、`System prompt`、`Native tools`、`Codemode catalog`、`Conversation`、`Compact at`、`Applies to this thread only`、`Reset to default`、`Save as my default`、`Token/Tokens`，模板规则 `默认 400,000，最高 1,048,576 个令牌`、`N tokens`、`N used (x%)`、`N / M tokens`
+- 等宽字体判断按元素缓存，避免每次扫描重复 `getComputedStyle`。
+
 ## 0.1.0 — 2026-12-27
 
 首个公开版本。
@@ -11,7 +22,7 @@
   - 日期、相对时间、时长、行数统计等模板规则
 - 注入层特性：
   - 整句 → 模板 → 逐词三级匹配
-  - `MutationObserver` + 4 秒兜底全量重扫
+  - `MutationObserver` + 兜底重扫（页面不大时）
   - `title` / `aria-label` / `placeholder` / `alt` 翻译
   - 等宽字体区域整体跳过，避免翻译代码和变量名
   - 原文记忆，词典更新后可重译旧节点

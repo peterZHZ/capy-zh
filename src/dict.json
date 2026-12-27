@@ -1238,5 +1238,18 @@
   "Conversation": "对话",
   "Conversations": "对话",
   "Compact now": "立即压缩",
-  "Auto-compact": "自动压缩"
+  "Auto-compact": "自动压缩",
+  "Charged by Capy": "由 Capy 计费",
+  "Cost": "费用",
+  "Token types": "令牌类型",
+  "Cached": "已缓存",
+  "Cache write": "缓存写入",
+  "Cache writes": "缓存写入",
+  "Cache read": "缓存读取",
+  "cache hit": "缓存命中",
+  "Ask anything, @ to mention, / for commands": "问任何问题，@ 提及，/ 唤出命令",
+  ", @ to mention, / for commands": "，@ 提及，/ 唤出命令",
+  "@ to mention, / for commands": "@ 提及，/ 唤出命令",
+  "@ to mention": "@ 提及",
+  "to mention": "提及"
 }

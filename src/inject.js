@@ -28,6 +28,8 @@
   }
 
   const TPL = [
+    [/^Charged by (.+)$/, m => "由 " + m[1] + " 计费"],
+    [/^(\d+)% cache hits?$/, m => "缓存命中 " + m[1] + "%"],
     [/^Compact (at|in)$/, m => "压缩阈值"],
     [/^Default is ([\d,]+), up to ([\d,]+) tokens?$/, m => "默认 " + m[1] + "，最高 " + m[2] + " 个令牌"],
     [/^([\d.]+[KMB]?) \/ ([\d.]+[KMB]?) tokens?$/, m => m[1] + " / " + m[2] + " 个令牌"],
@@ -330,22 +332,37 @@
   const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1, SAMP: 1, IFRAME: 1, CANVAS: 1 };
 
   function skipped(el) {
+    const chain = [];
     for (let n = el; n; n = n.parentElement) {
-      if (SKIP_TAGS[n.tagName]) { return true; }
-      if (n.isContentEditable) { return true; }
-      const cls = n.className;
-      if (typeof cls === "string" && (cls.indexOf("cm-editor") >= 0 || cls.indexOf("monaco-editor") >= 0 || cls.indexOf("xterm") >= 0)) { return true; }
-      // 代码块/行内代码：等宽字体区域一律不译，避免把变量名翻成中文（曾把 attempt 译成 尝试）
-      if (n.__zhMono === undefined) {
-        let mono = false;
-        try {
-          const ff = getComputedStyle(n).fontFamily || "";
-          mono = /mono|consolas|menlo|courier/i.test(ff);
-        } catch (e) { mono = false; }
-        n.__zhMono = mono;
+      if (n.__zhSkip !== undefined) {
+        for (let i = 0; i < chain.length; i++) { chain[i].__zhSkip = n.__zhSkip; }
+        return n.__zhSkip;
       }
-      if (n.__zhMono) { return true; }
+      let hit = false;
+      if (SKIP_TAGS[n.tagName] || n.isContentEditable) { hit = true; }
+      else {
+        const cls = n.className;
+        if (typeof cls === "string" && (cls.indexOf("cm-editor") >= 0 || cls.indexOf("monaco-editor") >= 0 || cls.indexOf("xterm") >= 0)) { hit = true; }
+        else {
+          // 代码块/行内代码：等宽字体区域一律不译，避免把变量名翻成中文（曾把 attempt 译成 尝试）
+          if (n.__zhMono === undefined) {
+            let mono = false;
+            try {
+              const ff = getComputedStyle(n).fontFamily || "";
+              mono = /mono|consolas|menlo|courier/i.test(ff);
+            } catch (e) { mono = false; }
+            n.__zhMono = mono;
+          }
+          if (n.__zhMono) { hit = true; }
+        }
+      }
+      chain.push(n);
+      if (hit) {
+        for (let i = 0; i < chain.length; i++) { chain[i].__zhSkip = true; }
+        return true;
+      }
     }
+    for (let i = 0; i < chain.length; i++) { chain[i].__zhSkip = false; }
     return false;
   }
 
@@ -365,10 +382,13 @@
   function doText(node) {
     const p = node.parentElement;
     if (!p || skipped(p)) { return; }
+    const cur = node.nodeValue;
+    if (node.__zhLast === cur) { return; }
     if (window.__zhOrig.size > 20000) { window.__zhOrig.clear(); }
     const base = origOf(node);
     const v = tr(base);
-    if (v !== null && v !== node.nodeValue) { node.nodeValue = v; }
+    if (v !== null && v !== cur) { node.nodeValue = v; node.__zhLast = v; }
+    else { node.__zhLast = cur; }
   }
 
   const ATTRS = ["title", "aria-label", "placeholder", "alt"];
@@ -389,26 +409,55 @@
     }
   }
 
-  function scan(root) {
+  // 单次扫描有预算：大页面（长会话）里全量扫描会把主线程卡住，导致会话一直停在“加载中”
+  function scan(root, budgetMs) {
     if (!root) { return; }
     if (root.nodeType === 3) { doText(root); return; }
     if (root.nodeType !== 1) { return; }
+    const t0 = performance.now();
+    const limit = budgetMs || 180;
     doAttrs(root);
     const els = root.querySelectorAll("*");
-    for (let i = 0; i < els.length; i++) { doAttrs(els[i]); }
+    for (let i = 0; i < els.length; i++) {
+      doAttrs(els[i]);
+      if ((i & 63) === 0 && performance.now() - t0 > limit) { return; }
+    }
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    const buf = [];
-    while (tw.nextNode()) { buf.push(tw.currentNode); }
-    for (let i = 0; i < buf.length; i++) { doText(buf[i]); }
+    let n = 0;
+    while (tw.nextNode()) {
+      doText(tw.currentNode);
+      if ((++n & 127) === 0 && performance.now() - t0 > limit) { return; }
+    }
   }
 
+  function startZh() {
   window.__capyZh = true;
-  try { scan(document.body); } catch (e) {}
+  try { scan(document.body, 250); } catch (e) {}
   try {
     const t = document.title;
     const nt = t ? tr(t) : null;
     if (nt) { document.title = nt; }
   } catch (e) {}
+
+  // 变更批处理：页面初次渲染会一次性插入大量节点，逐个同步扫描是 O(n²)，会冻结界面
+  const pendingRoots = new Set();
+  let flushTimer = null;
+  function flushPending() {
+    flushTimer = null;
+    const t0 = performance.now();
+    const batch = Array.from(pendingRoots);
+    pendingRoots.clear();
+    for (let i = 0; i < batch.length; i++) {
+      const n = batch[i];
+      if (performance.now() - t0 > 150) { pendingRoots.add(n); continue; }
+      if (n.nodeType === 1) { if (n.tagName !== "SCRIPT" && n.isConnected) { scan(n, 120); } }
+      else if (n.nodeType === 3) { doText(n); }
+    }
+    if (pendingRoots.size) { scheduleFlush(); }
+  }
+  function scheduleFlush() {
+    if (flushTimer === null) { flushTimer = setTimeout(flushPending, 60); }
+  }
 
   const mo = new MutationObserver(list => {
     for (let i = 0; i < list.length; i++) {
@@ -417,21 +466,49 @@
       const added = m.addedNodes;
       for (let j = 0; j < added.length; j++) {
         const n = added[j];
-        if (n.nodeType === 1) { if (n.tagName !== "SCRIPT") { scan(n); } }
+        if (n.nodeType === 1) { if (n.tagName !== "SCRIPT") { pendingRoots.add(n); } }
         else if (n.nodeType === 3) { doText(n); }
       }
     }
+    if (pendingRoots.size) { scheduleFlush(); }
   });
   mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 
+  // 兜底重扫：只在页面不大且可见时做全量；长会话页面靠 MutationObserver 增量处理
   setInterval(() => {
-    try { scan(document.body); } catch (e) {}
+    try {
+      if (document.visibilityState !== "visible") { return; }
+      if (document.getElementsByTagName("*").length > 15000) { return; }
+      scan(document.body, 180);
+    } catch (e) {}
     try {
       const t = document.title;
       const nt = t ? tr(t) : null;
       if (nt) { document.title = nt; }
     } catch (e) {}
-  }, 4000);
+  }, 5000);
+  }
+
+  // 等界面真正渲染完再动手：应用启动阶段改 DOM 会干扰 hydration，长会话会一直停在“加载中”
+  const startedAt = Date.now();
+  function waitReady() {
+    let ok = false;
+    try {
+      const b = document.body;
+      const txt = b ? (b.innerText || "") : "";
+      const loading = /(Loading|加载中)/i.test(txt) || /loading conversation/i.test(txt);
+      if (document.readyState === "complete" && !loading) {
+        if (txt.trim().length >= 300) { ok = true; }
+        else if (txt.trim().length >= 40 && Date.now() - startedAt > 3000) { ok = true; }
+      }
+    } catch (e) { ok = false; }
+    if (ok || Date.now() - startedAt > 30000) {
+      try { startZh(); } catch (e) {}
+      return;
+    }
+    setTimeout(waitReady, 400);
+  }
+  waitReady();
 
   return "installed";
 })()
