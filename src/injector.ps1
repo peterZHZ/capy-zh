@@ -1,36 +1,18 @@
-﻿# Capy 汉化 · 注入器
-# 通过 Chrome DevTools Protocol 把中文词典注入 Capy 桌面版页面
-# 不修改 Capy 的任何安装文件
-param(
+﻿param(
   [int]$Port = 9333,
   [string]$MatchUrl = "capy://app"
 )
-
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$logFile = Join-Path $here "capy-zh.log"
-function Write-Log($m) {
-  try {
-    $line = "[" + (Get-Date).ToString("MM-dd HH:mm:ss") + "] " + $m
-    Add-Content -LiteralPath $logFile -Value $line -Encoding UTF8
-  } catch {}
-}
+$logFile = Join-Path $here "汉化运行.log"
+function Log($m) { try { Add-Content -LiteralPath $logFile -Value ("[" + (Get-Date).ToString("MM-dd HH:mm:ss") + "] " + $m) -Encoding UTF8 } catch {} }
 
-$dictPath = Join-Path $here "dict.json"
-$tplPath = Join-Path $here "inject.js"
-if (-not (Test-Path -LiteralPath $dictPath)) { Write-Log "缺少 dict.json"; exit 1 }
-if (-not (Test-Path -LiteralPath $tplPath)) { Write-Log "缺少 inject.js"; exit 1 }
-
-# 词典用 PowerShell 解析（大小写不敏感），因此 dict.json 里不能出现只差大小写的重复键
-try {
-  $dictRaw = Get-Content -LiteralPath $dictPath -Raw -Encoding UTF8 | ConvertFrom-Json
-} catch {
-  Write-Log ("词典解析失败（检查是否大小写重复键）: " + $_.Exception.Message)
-  exit 1
-}
+$dictPath = Join-Path $here "词典.json"
+$tplPath = Join-Path $here "注入.js"
+$dictRaw = Get-Content -LiteralPath $dictPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $dictJson = $dictRaw | ConvertTo-Json -Depth 4 -Compress
 $payload = (Get-Content -LiteralPath $tplPath -Raw -Encoding UTF8).Replace("__DICT__", $dictJson)
-Write-Log ("载入词典 " + ($dictRaw.PSObject.Properties | Measure-Object).Count + " 条，脚本 " + $payload.Length + " 字符")
+Log ("载入词典 " + ($dictRaw.PSObject.Properties | Measure-Object).Count + " 条，脚本 " + $payload.Length + " 字符")
 
 function Get-CapyTarget {
   try {
@@ -63,10 +45,10 @@ function Send-Cdp($ws, $id, $method, $params, $timeoutMs = 8000) {
 
 $ws = $null
 $failCount = 0
-Write-Log "注入器启动"
+Log "注入器启动"
 while ($true) {
   if (-not (Get-Process Capy -ErrorAction SilentlyContinue)) {
-    Write-Log "Capy 已退出，注入器结束"
+    Log "Capy 已退出，注入器结束"
     break
   }
   try {
@@ -76,25 +58,25 @@ while ($true) {
       if ($null -eq $target) { Start-Sleep -Milliseconds 1500; continue }
       $ws = [System.Net.WebSockets.ClientWebSocket]::new()
       $ws.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait(8000) | Out-Null
-      Write-Log ("已连接页面: " + $target.url)
+      Log ("已连接页面: " + $target.url)
       $failCount = 0
     }
-    $chk = Send-Cdp $ws 1 "Runtime.evaluate" @{ expression = "!!window.__capyZh"; returnByValue = $true }
+    $chk = Send-Cdp $ws 1 "Runtime.evaluate" @{ expression = "!!(window.__capyZh || window.__capyZhBoot)"; returnByValue = $true }
     $installed = $false
     if ($chk -and $chk.result -and $chk.result.result) { $installed = [bool]$chk.result.result.value }
     if (-not $installed) {
       $r = Send-Cdp $ws 2 "Runtime.evaluate" @{ expression = $payload; returnByValue = $true; awaitPromise = $false }
       $ok = $false
       if ($r -and $r.result -and $r.result.result) { $ok = ($r.result.result.value -eq "installed" -or $r.result.result.value -eq "skip") }
-      Write-Log ("注入" + $(if ($ok) { "成功" } else { "失败: " + ($r | ConvertTo-Json -Depth 6 -Compress) }))
+      Log ("注入" + $(if ($ok) { "成功" } else { "失败: " + ($r | ConvertTo-Json -Depth 6 -Compress) }))
     }
     Start-Sleep -Milliseconds 2000
   } catch {
     $failCount++
-    Write-Log ("异常(" + $failCount + "): " + $_.Exception.Message)
+    Log ("异常(" + $failCount + "): " + $_.Exception.Message)
     if ($ws) { try { $ws.Dispose() } catch {} }
     $ws = $null
     Start-Sleep -Seconds 2
-    if ($failCount -gt 30) { Write-Log "连续异常过多，退出"; break }
+    if ($failCount -gt 30) { Log "连续异常过多，退出"; break }
   }
 }

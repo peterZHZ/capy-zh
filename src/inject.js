@@ -1,5 +1,8 @@
 (() => {
-  if (window.__capyZh) { return "skip"; }
+  // 注入器每 2 秒查一次 __capyZh；界面还在启动时 __capyZh 尚未置位，
+  // 必须用 __capyZhBoot 提前占坑，否则会被反复注入、把启动过程拖死
+  if (window.__capyZh || window.__capyZhBoot) { return "skip"; }
+  window.__capyZhBoot = true;
   const D = __DICT__;
   const has = k => Object.prototype.hasOwnProperty.call(D, k);
   const CJK = /[\u4e00-\u9fff]/;
@@ -29,6 +32,7 @@
 
   const TPL = [
     [/^Charged by (.+)$/, m => "由 " + m[1] + " 计费"],
+    [/^(\d+) crew threads?$/, m => m[1] + " 个队员会话"],
     [/^(\d+)% cache hits?$/, m => "缓存命中 " + m[1] + "%"],
     [/^Compact (at|in)$/, m => "压缩阈值"],
     [/^Default is ([\d,]+), up to ([\d,]+) tokens?$/, m => "默认 " + m[1] + "，最高 " + m[2] + " 个令牌"],
