@@ -1,0 +1,8 @@
+# 忽略
+*.log
+*.bak.json
+dict.bak.json
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

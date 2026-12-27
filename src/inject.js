@@ -1,0 +1,437 @@
+(() => {
+  if (window.__capyZh) { return "skip"; }
+  const D = __DICT__;
+  const has = k => Object.prototype.hasOwnProperty.call(D, k);
+  const CJK = /[\u4e00-\u9fff]/;
+
+  const WD = { Sunday: "周日", Monday: "周一", Tuesday: "周二", Wednesday: "周三", Thursday: "周四", Friday: "周五", Saturday: "周六" };
+  const MO = { Jan: "1月", Feb: "2月", Mar: "3月", Apr: "4月", May: "5月", Jun: "6月", Jul: "7月", Aug: "8月", Sep: "9月", Oct: "10月", Nov: "11月", Dec: "12月" };
+
+  // 词级兜底：把英文词组里的单词逐词替换（仅用于模板已命中的结果）
+  const CONN = { and: "与", or: "或", of: "的", in: "在", to: "到", for: "用于", the: "", a: "", an: "" };
+  function sub(s) {
+    if (!s) { return s; }
+    if (has(s)) { return D[s]; }
+    const parts = s.split(" ");
+    let changed = false;
+    let out = "";
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      let seg = null;
+      if (has(p)) { seg = D[p]; changed = true; }
+      else if (Object.prototype.hasOwnProperty.call(CONN, p.toLowerCase())) { seg = CONN[p.toLowerCase()]; changed = true; }
+      if (seg === null) { seg = p; }
+      if (out && !CJK.test(out.slice(-1)) && !CJK.test(seg.slice(0, 1))) { out += " "; }
+      out += seg;
+    }
+    return changed ? out : s;
+  }
+
+  const TPL = [
+    [/^Compact (at|in)$/, m => "压缩阈值"],
+    [/^Default is ([\d,]+), up to ([\d,]+) tokens?$/, m => "默认 " + m[1] + "，最高 " + m[2] + " 个令牌"],
+    [/^([\d.]+[KMB]?) \/ ([\d.]+[KMB]?) tokens?$/, m => m[1] + " / " + m[2] + " 个令牌"],
+    [/^([\d.]+[KMB]?) tokens?$/, m => m[1] + " 个令牌"],
+    [/^[Tt]okens?$/, m => "个令牌"],
+    [/^([\d.]+[KMB]?) used( \([\d.]+%\))?$/, m => m[1] + " 已使用" + (m[2] || "")],
+    [/^Edit shortcut for (.+)$/, m => "编辑「" + sub(m[1]) + "」快捷键"],
+    [/^Actions for (.+)$/, m => "「" + sub(m[1]) + "」的操作"],
+    [/^Reorder (.+)$/, m => "调整「" + sub(m[1]) + "」顺序"],
+    [/^Threads from (.+), (Desktop app|Slack)$/, m => "来自" + sub(m[1]) + "的会话 · " + sub(m[2])],
+    [/^Threads from (.+)$/, m => "来自" + sub(m[1]) + "的会话"],
+    [/^(Mentioned you|Failed|Pull request merged|Review finished), (Desktop app|Slack)$/, m => sub(m[1]) + " · " + sub(m[2])],
+    [/^(.+) actions$/, m => sub(m[1]) + " 操作"],
+    [/^(.+) vs last period$/, m => m[1] + "，对比上一周期"],
+    [/^Email a receipt to (.+) after each payment$/, m => "每次付款后把收据邮件发送至 " + m[1]],
+    [/^Everyone at (.+)$/, m => sub(m[1]).replace(/\s+的\s*$/, "") + "全体成员"],
+    [/^You in (.+)$/, m => "你在 " + sub(m[1]) + " 中"],
+    [/^What Capy sends to (.+)$/, m => "Capy 发送至 " + m[1] + " 的内容"],
+    [/^Sent to admins of (.+)$/, m => "发送给 " + sub(m[1]) + " 的管理员"],
+    [/^Filter to (.+)$/, m => "仅显示 " + m[1]],
+    [/^Share (.+)$/, m => "分享「" + m[1] + "」"],
+    [/^Signed in as (.+?), switch to the account this link was shared with or ask its sender for access$/, m => "当前登录：" + m[1] + "。请切换到该链接分享给的账户，或向发送者申请访问权限"],
+    [/^Signed in as (.+)$/, m => "当前登录：" + m[1]],
+    [/^Can.?t open this thread$/, m => "无法打开此会话"],
+    [/^Invite (.+)$/, m => "邀请 " + m[1]],
+    [/^Use paid (.+)$/, m => "使用付费版 " + m[1]],
+    [/^Worked for (\d+)m (\d+)s$/, m => "工作用时 " + m[1] + " 分 " + m[2] + " 秒"],
+    [/^Worked for (.+)$/, m => "工作用时 " + sub(m[1])],
+    [/^Switched to (.+)$/, m => "已切换到 " + m[1].split(" · ").map(x => lookup(x) || x).join(" · ")],
+    [/^The free (.+) with ads isn't available in your region, use (.+) paid or pick another model$/, m => "带广告的免费版 " + m[1] + " 在你所在地区不可用；可改用付费版 " + m[2] + "，或选择其他模型"],
+    [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), ([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) \((.+)\), (\d+) touches?$/, m => WD[m[1]] + "，" + MO[m[2]] + m[3] + "日 " + m[4] + "，" + m[6] + " 次操作"],
+    [/^(\d+)\s*s ago$/, m => m[1] + " 秒前"],
+    [/^Folder is outside the reachable folders:?\s*(.*)$/, m => "该文件夹不在可访问范围内：" + (m[1] || "")],
+    [/^Show (\d+) deleted$/, m => "显示 " + m[1] + " 个已删除"],
+    [/^Show deleted$/, m => "显示已删除"],
+    [/^(\d+)\s+unmodified lines?$/, m => m[1] + " 行未改动"],
+    [/^(\+?)(\d+)\s+added lines?$/, m => (m[1] || "") + m[2] + " 行新增"],
+    [/^(-?)(\d+)\s+removed lines?$/, m => (m[1] || "") + m[2] + " 行删除"],
+    [/^(\d+)h (\d+)m$/, m => m[1] + " 小时 " + m[2] + " 分"],
+    [/^(\d+)m (\d+)s$/, m => m[1] + " 分 " + m[2] + " 秒"],
+    [/^(\d+)h$/, m => m[1] + " 小时"],
+    [/^(\d+)m$/, m => m[1] + " 分"],
+    [/^(\d+)s$/, m => m[1] + " 秒"],
+    [/^(\d+)d$/, m => m[1] + " 天"],
+    [/^(\d+)\s*m ago$/, m => m[1] + " 分钟前"],
+    [/^(\d+)\s*h ago$/, m => m[1] + " 小时前"],
+    [/^(\d+)\s*d ago$/, m => m[1] + " 天前"],
+    [/^(\d+)\s*skills?$/, m => m[1] + " 个技能"],
+    [/^(\d+)\s*of\s*(\d+)\s*GB$/, m => m[1] + " / " + m[2] + " GB"],
+    [/^(\d+)\s*active members?$/, m => m[1] + " 位活跃成员"],
+    [/^(\d+)\s*more to unlock$/, m => "还差 " + m[1] + " 次解锁"],
+    [/^(\d+)\s*touches? in (\d+) days$/, m => m[1] + " 次操作 / " + m[2] + " 天"],
+    [/^(\d+)\s*touches?$/, m => m[1] + " 次操作"],
+    [/^(\d+)% read from cache$/, m => m[1] + "% 来自缓存"],
+    [/^([A-Z][a-z]{2}) (\d{4})$/, m => m[2] + "年" + MO[m[1]]],
+    [/^([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] ? MO[m[1]] + m[2] + "日" : null)],
+    [/^([A-Z][a-z]{2}) (\d{1,2}) – ([A-Z][a-z]{2}) (\d{1,2})$/, m => MO[m[1]] + m[2] + "日 – " + MO[m[3]] + m[4] + "日"],
+    [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) (AM|PM)$/, m => MO[m[1]] + m[2] + "日 " + m[3] + ":" + m[4] + m[5]],
+    [/^(.+), (\d+) touches?$/, m => sub(m[1]) + "，" + m[2] + " 次操作"]
+  ];
+
+  // 逐词兜底词典：词典未命中整句时，按单词翻译（覆盖各种弹窗/提示）
+  const WORD = {
+    "add": "添加", "added": "已添加", "apply": "应用", "applied": "已应用", "allow": "允许", "allowed": "允许",
+    "archive": "归档", "archived": "已归档", "attach": "附加", "available": "可用", "unavailable": "不可用",
+    "back": "返回", "balance": "余额", "bake": "烘焙", "baked": "已烘焙", "beta": "测试版",
+    "bill": "账单", "billing": "账单", "bot": "机器人", "bots": "机器人", "branch": "分支", "branches": "分支",
+    "build": "构建", "builds": "构建", "built": "已构建", "button": "按钮", "buy": "购买",
+    "cancel": "取消", "cancelled": "已取消", "card": "卡片", "change": "更改", "changed": "已更改",
+    "check": "检查", "choose": "选择", "claim": "领取", "clear": "清除", "click": "点击",
+    "clone": "克隆", "cloned": "已克隆", "close": "关闭", "cloud": "云端", "code": "代码",
+    "commit": "提交", "commits": "提交", "complete": "完成", "completed": "已完成", "computer": "电脑",
+    "computers": "电脑", "configure": "配置", "configured": "已配置", "confirm": "确认", "confirmed": "已确认",
+    "connect": "连接", "connected": "已连接", "contact": "联系", "container": "容器", "containers": "容器",
+    "continue": "继续", "copy": "复制", "copied": "已复制", "create": "创建", "created": "已创建",
+    "credit": "抵扣金", "credits": "抵扣金", "current": "当前", "custom": "自定义", "cycle": "周期",
+    "date": "日期", "day": "天", "days": "天", "delete": "删除", "deleted": "已删除",
+    "deploy": "部署", "deployed": "已部署", "description": "说明", "desktop": "桌面", "detail": "详情",
+    "details": "详情", "device": "设备", "devices": "设备", "disable": "禁用", "disabled": "已禁用",
+    "disconnect": "断开连接", "dismiss": "关闭", "dns": "DNS", "docs": "文档", "documentation": "文档",
+    "domain": "域名", "domains": "域名", "done": "完成", "draft": "草稿", "drag": "拖动",
+    "drop": "拖放", "duplicate": "复制一份", "duration": "时长", "edit": "编辑", "email": "邮件",
+    "emails": "邮件", "enable": "开启", "enabled": "已开启", "enter": "输入", "environment": "环境",
+    "error": "错误", "errors": "错误", "event": "事件", "events": "事件", "every": "每",
+    "example": "示例", "execute": "执行", "exit": "退出", "experimental": "实验性", "export": "导出",
+    "failed": "失败", "failure": "失败", "feature": "功能", "features": "功能", "feedback": "反馈",
+    "file": "文件", "files": "文件", "filter": "筛选", "finish": "完成", "folder": "文件夹",
+    "folders": "文件夹", "free": "免费", "grant": "授予", "guide": "指南", "help": "帮助",
+    "hide": "隐藏", "history": "历史", "hour": "小时", "hours": "小时", "identity": "身份",
+    "import": "导入", "inactive": "未启用", "info": "信息", "insert": "插入", "install": "安装",
+    "installed": "已安装", "instructions": "指令", "integration": "集成", "integrations": "集成", "invitation": "邀请",
+    "invitations": "邀请", "invite": "邀请", "invited": "已邀请", "invoice": "发票", "join": "加入",
+    "joined": "已加入", "key": "密钥", "keys": "密钥", "last": "上一个", "layout": "布局",
+    "leave": "离开", "limit": "限制", "limits": "限制", "link": "关联", "linked": "已关联",
+    "loading": "加载中", "local": "本地", "log": "日志", "login": "登录", "logout": "退出登录",
+    "logs": "日志", "machine": "机器", "machines": "机器", "manage": "管理", "manual": "手动",
+    "manually": "手动", "member": "成员", "members": "成员", "memory": "内存", "menu": "菜单",
+    "merge": "合并", "merged": "已合并", "message": "消息", "messages": "消息", "method": "方式",
+    "metric": "指标", "metrics": "指标", "minute": "分钟", "minutes": "分钟", "model": "模型",
+    "models": "模型", "month": "月", "months": "个月", "move": "移动", "moved": "已移动",
+    "name": "名称", "need": "需要", "needs": "需要", "new": "新", "next": "下一步",
+    "note": "说明", "notes": "备注", "notification": "通知", "notifications": "通知", "number": "数量",
+    "ok": "确定", "open": "打开", "optional": "可选", "order": "顺序", "organization": "组织",
+    "organizations": "组织", "owner": "所有者", "page": "页面", "paid": "付费版", "password": "密码",
+    "passkey": "通行密钥", "passkeys": "通行密钥", "path": "路径", "paths": "路径", "pause": "暂停",
+    "payment": "付款", "pending": "待处理", "percent": "百分比", "permission": "权限",
+    "permissions": "权限", "personal": "个人", "pick": "选择", "plan": "套餐", "please": "请",
+    "policy": "政策", "press": "按", "previous": "上一个", "price": "价格", "pricing": "价格",
+    "privacy": "隐私", "private": "私有", "proceed": "继续", "project": "项目", "projects": "项目",
+    "provider": "服务商", "public": "公开", "pull": "拉取", "quota": "配额", "range": "范围",
+    "rate": "比率", "recommended": "推荐", "record": "记录", "records": "记录", "refresh": "刷新",
+    "region": "地区", "reject": "拒绝", "release": "版本", "releases": "版本", "reload": "重新加载",
+    "remote": "远程", "remove": "移除", "removed": "已移除", "rename": "重命名", "reply": "回复",
+    "repo": "仓库", "repos": "仓库", "repository": "仓库", "repositories": "仓库", "request": "请求",
+    "requests": "请求", "required": "必填", "reset": "重置", "restart": "重启", "resume": "恢复",
+    "retry": "重试", "revert": "还原", "revoke": "撤销", "review": "评审", "reviews": "评审",
+    "reviewer": "评审人", "revoke": "撤销", "role": "角色", "roles": "角色", "run": "运行",
+    "running": "运行中", "save": "保存", "saved": "已保存", "search": "搜索", "secret": "机密",
+    "secrets": "机密", "security": "安全", "select": "选择", "selected": "已选择", "send": "发送",
+    "sent": "已发送", "session": "会话", "sessions": "会话", "setting": "设置", "settings": "设置",
+    "share": "共享", "show": "显示", "sign": "登录", "size": "规格", "skill": "技能",
+    "skills": "技能", "slack": "Slack", "snapshot": "快照", "snapshots": "快照", "sort": "排序",
+    "sound": "提示音", "sounds": "提示音", "start": "开始", "started": "已开始", "status": "状态",
+    "stop": "停止", "storage": "存储", "submit": "提交", "success": "成功", "summary": "摘要",
+    "support": "支持", "sync": "同步", "syncing": "同步中", "system": "系统", "tab": "标签页",
+    "tabs": "标签页", "team": "团队", "teams": "团队", "terms": "条款", "theme": "主题",
+    "thread": "会话", "threads": "会话", "time": "时间", "timezone": "时区", "tip": "提示",
+    "tips": "提示", "title": "标题", "today": "今天", "token": "Token", "tokens": "Token",
+    "tomorrow": "明天", "total": "总计", "trial": "试用", "turn": "开启", "unable": "无法",
+    "undo": "撤销", "uninstall": "卸载", "update": "更新", "updated": "已更新", "updates": "更新",
+    "upgrade": "升级", "upload": "上传", "usage": "用量", "use": "使用", "used": "已使用",
+    "user": "用户", "users": "用户", "using": "使用", "variable": "变量", "variables": "变量",
+    "verify": "验证", "verified": "已验证", "verification": "验证", "version": "版本", "view": "查看",
+    "volume": "音量", "wait": "等待", "waiting": "等待中", "warning": "警告", "warnings": "警告",
+    "web": "网页", "week": "周", "weeks": "周", "window": "窗口", "workspace": "工作区",
+    "workspaces": "工作区", "wrong": "出错", "year": "年", "years": "年", "yesterday": "昨天",
+    "another": "其他", "anything": "任何内容", "something": "某些内容", "nothing": "无", "someone": "有人",
+    "nobody": "无人", "anyone": "任何人", "everyone": "所有成员", "may": "可能", "might": "可能",
+    "must": "必须", "should": "应", "can": "可以", "cannot": "无法", "could": "可以", "will": "将",
+    "would": "将", "does": "会", "did": "已", "has": "有", "have": "有", "had": "有",
+    "is": "是", "are": "是", "was": "是", "were": "是", "be": "为", "been": "已",
+    "not": "不", "no": "无", "never": "从不", "always": "始终", "only": "仅", "also": "也",
+    "again": "再次", "already": "已经", "still": "仍", "just": "刚刚", "now": "现在", "soon": "即将",
+    "later": "稍后", "before": "之前", "after": "之后", "when": "当", "while": "在……时",
+    "if": "如果", "then": "然后", "else": "否则", "because": "因为", "so": "因此", "but": "但",
+    "and": "和", "or": "或", "of": "的", "in": "在", "on": "在", "at": "在", "to": "到",
+    "from": "来自", "with": "使用", "without": "不使用", "into": "进入", "onto": "到", "for": "用于",
+    "by": "由", "about": "关于", "above": "以上", "below": "以下", "over": "超过", "under": "少于",
+    "between": "之间", "through": "通过", "per": "每", "each": "每", "both": "两者", "all": "全部",
+    "any": "任何", "some": "一些", "more": "更多", "less": "更少", "most": "最多", "other": "其他",
+    "others": "其他", "this": "此", "that": "该", "these": "这些", "those": "那些", "it": "它",
+    "its": "其", "you": "你", "your": "你的", "we": "我们", "our": "我们的", "they": "他们",
+    "their": "他们的", "my": "我的", "me": "我", "here": "此处", "there": "那里", "where": "哪里",
+    "why": "为什么", "how": "如何", "what": "什么", "which": "哪个", "who": "谁", "up": "上",
+    "down": "下", "out": "出", "once": "一次", "twice": "两次", "first": "第一", "second": "第二",
+    "able": "能够", "made": "已", "make": "使", "get": "获取", "got": "已获取", "give": "给予",
+    "keep": "保留", "know": "知道", "let": "让", "like": "如", "look": "查看", "made": "已",
+    "put": "放置", "see": "查看", "set": "设置", "take": "花费", "think": "认为", "try": "尝试",
+    "want": "想要", "work": "工作", "works": "有效", "write": "写入", "read": "读取", "readonly": "只读"
+  };
+  // 补充常用词（右键菜单、权限、订阅、状态等）
+  Object.assign(WORD, {
+    "access": "访问", "listed": "列入的", "acts": "处理", "leave": "离开", "left": "剩余",
+    "unread": "未读", "mute": "静音", "muted": "已静音", "unmute": "取消静音", "fork": "派生",
+    "forks": "派生", "settle": "结算", "settled": "已结算", "archive": "归档", "archived": "已归档",
+    "unarchive": "取消归档", "pin": "置顶", "pinned": "已置顶", "tags": "标签", "tag": "标签",
+    "promote": "升级", "regenerate": "重新生成", "automate": "自动化", "automation": "自动化",
+    "automations": "自动化", "unsubscribe": "取消订阅", "subscribe": "订阅", "subscribed": "已订阅",
+    "subscription": "订阅", "duplicate": "复制一份", "export": "导出", "imported": "已导入",
+    "grants": "授权", "granted": "已授予", "deny": "拒绝", "denied": "已拒绝", "approve": "批准",
+    "approved": "已批准", "queued": "排队中", "succeeded": "成功", "attempt": "尝试",
+    "attempts": "尝试", "exceeded": "已超出", "remaining": "剩余", "expires": "到期",
+    "expired": "已过期", "expiry": "到期时间", "modified": "已修改", "owners": "所有者",
+    "admin": "管理员", "admins": "管理员", "guest": "访客", "guests": "访客", "scope": "范围",
+    "scopes": "范围", "policies": "政策", "rule": "规则", "rules": "规则", "ignore": "忽略",
+    "ignored": "已忽略", "include": "包含", "exclude": "排除", "pattern": "匹配规则",
+    "patterns": "匹配规则", "filters": "筛选条件", "sorted": "已排序", "group": "分组",
+    "grouped": "已分组", "expand": "展开", "collapse": "收起", "expanded": "已展开",
+    "collapsed": "已收起", "fullscreen": "全屏", "zoom": "缩放", "scale": "比例",
+    "rotate": "旋转", "flip": "翻转", "crop": "裁剪", "attachment": "附件", "attachments": "附件",
+    "image": "图片", "images": "图片", "video": "视频", "videos": "视频", "audio": "音频",
+    "bytes": "字节", "length": "长度", "width": "宽度", "height": "高度", "color": "颜色",
+    "colour": "颜色", "light": "浅色", "dark": "深色", "font": "字体", "fonts": "字体",
+    "language": "语言", "languages": "语言", "keyboard": "键盘", "shortcut": "快捷键",
+    "shortcuts": "快捷键", "binding": "绑定", "bindings": "绑定", "command": "命令",
+    "commands": "命令", "action": "操作", "behavior": "行为", "behaviour": "行为",
+    "advanced": "高级", "sidebar": "侧边栏", "panel": "面板", "toolbar": "工具栏",
+    "header": "顶部栏", "footer": "底部栏", "content": "内容", "body": "正文",
+    "tooltip": "提示", "badge": "标记", "label": "标签名", "labels": "标签", "value": "值",
+    "values": "值", "input": "输入框", "output": "输出", "result": "结果", "results": "结果",
+    "response": "响应", "progress": "进度", "finished": "已完成", "elapsed": "已用时",
+    "estimated": "预计", "estimate": "预估", "average": "平均", "median": "中位数",
+    "sum": "合计", "counts": "数量", "maximum": "最大", "minimum": "最小", "max": "最大",
+    "min": "最小", "higher": "更高", "lower": "更低", "increase": "增加", "decrease": "减少",
+    "increased": "已增加", "decreased": "已减少"
+  });
+  const KEEP = {
+    "capy": 1, "github": 1, "google": 1, "slack": 1, "linear": 1, "vs": 1, "code": 1, "git": 1,
+    "api": 1, "aws": 1, "azure": 1, "vault": 1, "claude": 1, "deepseek": 1, "particle": 1, "glm": 1,
+    "flash": 1, "peter": 1, "smith": 1, "pw": 1, "peter's": 1, "ghostconvert": 1, "ghos": 1,
+    "revyl": 1, "tailscale": 1, "notion": 1, "gruvbox": 1, "catppuccin": 1, "everforest": 1,
+    "evernight": 1, "oled": 1, "codex": 1, "firecrawl": 1, "s": 1, "t": 1, "m": 1, "h": 1, "d": 1,
+    "jwk": 1, "jwks": 1, "url": 1, "json": 1, "oidc": 1, "openid": 1, "ai": 1, "gpt": 1, "sso": 1,
+    "saml": 1, "mcp": 1, "pr": 1, "prs": 1, "ci": 1, "cd": 1, "cli": 1, "sdk": 1, "cpu": 1, "gpu": 1,
+    "ram": 1, "ssd": 1, "gb": 1, "mb": 1, "kb": 1, "tb": 1, "am": 1, "pm": 1, "ok": 1
+  };
+  const WORD_KEYS = Object.keys(WORD).sort((a, b) => b.length - a.length);
+  const BAD_CHARS = /[{};=<>|\\]/;
+
+  function wordFallback(t) {
+    if (t.length > 220) { return null; }
+    if (BAD_CHARS.test(t)) { return null; }
+    if (/@|:\/\/|_/.test(t)) { return null; }
+    if (/\b(function|const|let|var|return|import|export|async|await)\b/.test(t)) { return null; }
+    const toks = t.split(/(\b[A-Za-z][A-Za-z'’]*\b)/);
+    let en = 0, hit = 0, keep = 0, bad = 0;
+    for (let i = 0; i < toks.length; i++) {
+      const tok = toks[i];
+      if (!/^[A-Za-z][A-Za-z'’]*$/.test(tok)) { continue; }
+      en++;
+      const low = tok.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(WORD, low)) { hit++; }
+      else if (Object.prototype.hasOwnProperty.call(KEEP, low)) { keep++; }
+      else if (tok.length >= 4 && tok === tok.toLowerCase()) { bad++; }
+    }
+    if (en < 1) { return null; }
+    if (en > 8) { return null; }
+    if (hit < 1) { return null; }
+    // 含未收录的小写长词时不做半英半中的拼接，整句保留原文等补词
+    if (bad > 0) { return null; }
+    if (en >= 3 && (hit + keep) < en) { return null; }
+    if (en >= 3 && hit / (en - keep) < 0.5) { return null; }
+    let out = "";
+    for (let i = 0; i < toks.length; i++) {
+      const tok = toks[i];
+      if (!/^[A-Za-z][A-Za-z'’]*$/.test(tok)) { out += tok; continue; }
+      const low = tok.toLowerCase();
+      let seg;
+      if (Object.prototype.hasOwnProperty.call(WORD, low)) { seg = WORD[low]; }
+      else { seg = tok; }
+      if (seg) {
+        if (out && !CJK.test(out.slice(-1)) && !CJK.test(seg.slice(0, 1)) && /[A-Za-z0-9]/.test(out.slice(-1))) { out += " "; }
+        out += seg;
+      }
+    }
+    out = out.replace(/\s+([，。；：、])/g, "$1").replace(/\s{2,}/g, " ").trim();
+    // 中文之间不留空格：逐词拼接常把 "Manage repository access" 拼成 "管理 仓库 访问"
+    out = out.replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, "$1");
+    if (!CJK.test(out)) { return null; }
+    return out;
+  }
+
+  function lookup(t) {
+    if (has(t)) { return D[t]; }
+    for (let i = 0; i < TPL.length; i++) {
+      const m = t.match(TPL[i][0]);
+      if (m) {
+        const r = TPL[i][1](m);
+        if (r !== null && r !== undefined) { return r; }
+      }
+    }
+    return null;
+  }
+
+  function tr(s) {
+    if (!s) { return null; }
+    const lead = s.match(/^\s*/)[0];
+    const tail = s.match(/\s*$/)[0];
+    const t = s.trim().replace(/[\u00a0\u202f\u2007]/g, " ");
+    if (!t) { return null; }
+    if (CJK.test(t)) {
+      // 处理「英文前缀 + 中文内容」的混合标题，如 "Share 项目名"
+      const idx = t.search(CJK);
+      const pre = t.slice(0, idx).trim();
+      if (!pre || !/[A-Za-z]/.test(pre)) { return null; }
+      const cand = lookup(t);
+      if (cand !== null && cand !== undefined) { return lead + cand + tail; }
+      return null;
+    }
+    let body = null;
+    if (t.indexOf(" | ") > 0) {
+      const segs = t.split(" | ").map(x => lookup(x) || x);
+      const joined = segs.join(" | ");
+      if (joined !== t) { body = joined; }
+    } else if (t.indexOf(" · ") > 0) {
+      // "PETER · New worktree" 这类用中点拼装的标题，逐段翻译
+      const segs = t.split(" · ").map(x => lookup(x) || x);
+      const joined = segs.join(" · ");
+      if (joined !== t) { body = joined; }
+    } else {
+      body = lookup(t);
+      if (body === null) { body = wordFallback(t); }
+    }
+    if (body === null) { return null; }
+    // 译文以中文结尾时丢掉原文的尾随空格，避免“克隆到这台 电脑”这种缝
+    const keepTail = CJK.test(body) && /^\s+$/.test(tail) ? "" : tail;
+    return lead + body + keepTail;
+  }
+
+  const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1, SAMP: 1, IFRAME: 1, CANVAS: 1 };
+
+  function skipped(el) {
+    for (let n = el; n; n = n.parentElement) {
+      if (SKIP_TAGS[n.tagName]) { return true; }
+      if (n.isContentEditable) { return true; }
+      const cls = n.className;
+      if (typeof cls === "string" && (cls.indexOf("cm-editor") >= 0 || cls.indexOf("monaco-editor") >= 0 || cls.indexOf("xterm") >= 0)) { return true; }
+      // 代码块/行内代码：等宽字体区域一律不译，避免把变量名翻成中文（曾把 attempt 译成 尝试）
+      if (n.__zhMono === undefined) {
+        let mono = false;
+        try {
+          const ff = getComputedStyle(n).fontFamily || "";
+          mono = /mono|consolas|menlo|courier/i.test(ff);
+        } catch (e) { mono = false; }
+        n.__zhMono = mono;
+      }
+      if (n.__zhMono) { return true; }
+    }
+    return false;
+  }
+
+  // 记录每个文本节点的英文原文，跨注入实例保存在 window 上，便于词典更新后重译旧节点
+  window.__zhOrig = window.__zhOrig || new Map();
+  function origOf(node) {
+    let base = window.__zhOrig.get(node);
+    const cur = node.nodeValue;
+    if (base === undefined || base === null) {
+      if (cur && !CJK.test(cur)) { window.__zhOrig.set(node, cur); }
+      return cur;
+    }
+    if (cur !== base && !CJK.test(cur)) { window.__zhOrig.set(node, cur); return cur; }
+    return base;
+  }
+
+  function doText(node) {
+    const p = node.parentElement;
+    if (!p || skipped(p)) { return; }
+    if (window.__zhOrig.size > 20000) { window.__zhOrig.clear(); }
+    const base = origOf(node);
+    const v = tr(base);
+    if (v !== null && v !== node.nodeValue) { node.nodeValue = v; }
+  }
+
+  const ATTRS = ["title", "aria-label", "placeholder", "alt"];
+  function doAttrs(el) {
+    if (!el.getAttribute) { return; }
+    for (let i = 0; i < ATTRS.length; i++) {
+      const a = ATTRS[i];
+      const v = el.getAttribute(a);
+      if (!v) { continue; }
+      if (!el.__zhOrig) { el.__zhOrig = {}; }
+      let base = el.__zhOrig[a];
+      if (base === undefined) {
+        if (!CJK.test(v)) { el.__zhOrig[a] = v; base = v; }
+        else { continue; }
+      }
+      const nv = tr(base);
+      if (nv !== null && nv !== v) { el.setAttribute(a, nv); }
+    }
+  }
+
+  function scan(root) {
+    if (!root) { return; }
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1) { return; }
+    doAttrs(root);
+    const els = root.querySelectorAll("*");
+    for (let i = 0; i < els.length; i++) { doAttrs(els[i]); }
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const buf = [];
+    while (tw.nextNode()) { buf.push(tw.currentNode); }
+    for (let i = 0; i < buf.length; i++) { doText(buf[i]); }
+  }
+
+  window.__capyZh = true;
+  try { scan(document.body); } catch (e) {}
+  try {
+    const t = document.title;
+    const nt = t ? tr(t) : null;
+    if (nt) { document.title = nt; }
+  } catch (e) {}
+
+  const mo = new MutationObserver(list => {
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (m.type === "characterData") { doText(m.target); continue; }
+      const added = m.addedNodes;
+      for (let j = 0; j < added.length; j++) {
+        const n = added[j];
+        if (n.nodeType === 1) { if (n.tagName !== "SCRIPT") { scan(n); } }
+        else if (n.nodeType === 3) { doText(n); }
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+
+  setInterval(() => {
+    try { scan(document.body); } catch (e) {}
+    try {
+      const t = document.title;
+      const nt = t ? tr(t) : null;
+      if (nt) { document.title = nt; }
+    } catch (e) {}
+  }, 4000);
+
+  return "installed";
+})()

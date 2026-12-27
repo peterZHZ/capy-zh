@@ -1,0 +1,119 @@
+# Capy 汉化（capy-zh）
+
+给 [Capy](https://capy.ai) 桌面版加中文界面。**不修改安装目录、不打包替换任何文件**，用运行时注入的方式把界面文案翻成简体中文。
+
+- 词典 1240 条，覆盖设置页、项目、会话、右键菜单、各类弹窗、上下文面板
+- 一键启动，装完从桌面图标进就和平时一样用
+- Capy 更新后一般是重新双击一次图标即可恢复，不需要重新装
+
+![设置页](screenshots/settings-general.png)
+![项目页](screenshots/projects.png)
+![分享弹窗](screenshots/share-dialog.png)
+
+## 环境要求
+
+- Windows 10 / 11
+- 已安装 Capy 桌面版（Electron 版，默认装在 `%LOCALAPPDATA%\Programs\Capy`）
+- PowerShell 5.1 或更新（系统自带，无需装任何东西）
+- 不需要管理员权限
+
+## 安装
+
+1. 下载本仓库（`Code` → `Download ZIP`，或 `git clone`），解压到任意目录，**路径里尽量不要带空格**
+2. 在该目录空白处按住 `Shift` 右键 → `在此处打开 PowerShell 窗口`
+3. 运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+4. 桌面会多一个 **Capy 汉化版** 图标，以后从它启动
+
+> 安装脚本只做一件事：在桌面建一个快捷方式。不改注册表、不改系统设置、不装任何服务。
+
+## 使用
+
+- 双击桌面 **Capy 汉化版** → 自动启动 Capy 并开启汉化
+- 已经开着的 Capy 会被关掉再重开一次（带调试端口启动，已有实例时参数不生效，这是 Electron 的限制）
+- 关闭 Capy 后注入器会自动退出
+
+手动启动（不用快捷方式）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1
+```
+
+## 工作原理
+
+1. 用 `--remote-debugging-port=9333` 启动 Capy
+2. `src/injector.ps1` 通过 Chrome DevTools Protocol 连上页面
+3. 把 `src/dict.json` 塞进 `src/inject.js`，在页面里执行：
+   - 文本节点整句匹配 → 模板规则（日期、时长、`3 行新增` 这类）→ 逐词兜底
+   - `MutationObserver` 监听新增节点，4 秒兜底全量重扫
+   - `title` / `aria-label` / `placeholder` / `alt` 一起翻
+   - 等宽字体区域（代码、变量名、命令）**一律不翻**
+   - 记住每个节点的英文原文，词典更新后能重译旧节点
+
+因为只改运行中的页面，Capy 的签名、自动更新、安装目录都不受影响。
+
+## 文件结构
+
+```
+install.ps1              建桌面快捷方式
+src/start-capy-zh.ps1    启动器：拉起 Capy + 注入器
+src/injector.ps1         注入器：CDP 连接、注入、保活
+src/inject.js            注入模板（__DICT__ 占位）
+src/dict.json            词典，英文原文 → 中文
+tools/check-dict.js      词典自检（重复键、空值、条数）
+```
+
+## 词典自检
+
+```bash
+node tools/check-dict.js
+```
+
+词典由 PowerShell 读取，而 **PowerShell 的 JSON 解析不区分大小写**——`Tokens` 和 `tokens` 同时存在会让整个词典读不进去、注入器直接退出。提交前跑一次自检可以避免这个问题。
+
+## 常见问题
+
+**界面还是英文？**
+先看 `src/capy-zh.log`，正常应该有 `载入词典 N 条` 和 `注入成功`。如果写着"Capy 已退出"，说明从别的方式启动了 Capy，改从桌面图标启动一次。
+
+**某个地方没翻译？**
+截图发 issue（附原文和所在页面）。词典是按英文原文精确匹配的，新版本新增的句子通常还没收录。
+
+**Capy 自动更新后失效？**
+重新双击桌面图标。绝大多数条目按原文匹配，不受版本影响。
+
+**为什么代码、分支名、路径不翻译？**
+这些是程序标识或数据，翻了会让人对不上仓库和文件。变量名翻译错（比如把 `attempt` 译成"尝试"）甚至会误导阅读，所以按等宽字体整体跳过。
+
+**端口 9333 被占用？**
+两个脚本都支持 `-Port` 参数，改成一个空闲端口，两处传同一个值即可。
+
+**杀毒软件报警？**
+脚本只做三件事：启动进程、连本地 9333 端口的 WebSocket、在 Capy 页面里执行 JS。没有联网下载、没有改系统设置。不放心可以逐行读，全部是纯文本 PowerShell。
+
+## 已知限制
+
+- 只支持 Capy **桌面版**（Electron），网页版用浏览器插件更合适
+- 新版本新增的文案会先显示英文，需要补词
+- 中文只影响界面文案，不影响模型输出、会话内容和你的文件
+
+## 免责声明
+
+本项目是非官方社区汉化，与 Capy / Scrapybara, Inc. 没有任何关系。
+
+- 不修改、不重打包、不破解 Capy 的任何文件，不绕过任何授权与计费
+- `dict.json` 中的英文原文来自软件界面本身，仅用于界面本地化；Capy 软件及其文案版权归 Scrapybara, Inc. 所有
+- 仅供个人学习与本地化便利使用。因使用本工具产生的任何问题由使用者自行承担
+- 如果版权方提出异议，本项目会立即停止分发
+
+## License
+
+MIT（仅适用于本项目代码），详见 [LICENSE](LICENSE)。
+
+## 贡献
+
+欢迎补词条，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
