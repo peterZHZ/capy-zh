@@ -1293,5 +1293,12 @@
   "Stops GhostConvert and the crew when reached": "达到上限时停止 GhostConvert 和队员",
   "GhostConvert and the crew can use any model enabled for your organization": "GhostConvert 和队员可以使用你的组织已启用的任何模型",
   "Scheduled and triggered runs that report to GhostConvert": "定时和触发的运行，结果汇报给 GhostConvert",
-  "Where GhostConvert and its crew work, and the accounts they use": "GhostConvert 及其队员在哪里工作，以及它们使用哪些账号"
+  "Where GhostConvert and its crew work, and the accounts they use": "GhostConvert 及其队员在哪里工作，以及它们使用哪些账号",
+  "Can not move to the cloud": "无法移动到云端",
+  "Can't move to the cloud": "无法移动到云端",
+  "Cannot move to the cloud": "无法移动到云端",
+  "Couldn't move to the cloud": "无法移动到云端",
+  "Not enough credits for a cloud machine": "云机器额度不足",
+  "Not enough credits": "额度不足",
+  "Not enough credits for a cloud device": "云设备额度不足"
 }

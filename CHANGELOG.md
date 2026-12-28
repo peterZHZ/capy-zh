@@ -1,5 +1,13 @@
 # 更新日志
 
+## 0.1.4 — 2026-12-28
+
+修一个会翻错意思的提示，并补云端相关词条。
+
+- 修：`Can not move to the cloud` 曾被逐词拼成「可以不移动到云端」，否定被翻反。现在固定为「无法移动到云端」（补 `Can not / Can't / Cannot / Couldn't move to the cloud` 四条与模板规则）。
+- 补：`Not enough credits for a cloud machine` → 云机器额度不足、`Not enough credits` → 额度不足、`Not enough credits for a cloud device` → 云设备额度不足。
+- 词典 1295 → 1302 条。
+
 ## 0.1.3 — 2026-12-28
 
 补完 Captain 设置面板（指令 / 共享 / 目标 / 限制 / 自动化 / 环境六页）。
