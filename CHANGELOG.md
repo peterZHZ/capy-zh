@@ -1,5 +1,13 @@
 # 更新日志
 
+## 0.1.3 — 2026-12-28
+
+补完 Captain 设置面板（指令 / 共享 / 目标 / 限制 / 自动化 / 环境六页）。
+
+- 词典 1256 → 1295 条：`Goals`、`Alias`、`Budget`、`Spent`、`Refills`、`Accounts`、`Active goals`、`No instructions yet`、`Write it yourself`、`Where it runs`、`Connected accounts`、`Open its working folder on this Mac` 等 39 条。
+- 新增模板规则，把项目名自动带进句子：`What {项目} and its crew follow, and what it keeps for itself`、`Goals {项目} is working toward…`、`Ask {项目} for a goal…`、`What {项目} and the crew can spend and run…`、`Stops {项目} and the crew when reached`、`{项目} and the crew can use any model…`、`Scheduled and triggered runs that report to {项目}`、`Where {项目} and its crew work…`、`Tell {项目} a rule in the chat and it writes it here`。
+- 翻译 Radix 拖动提示（`To pick up a draggable item…`）与 `Loading conversation`。
+
 ## 0.1.2 — 2026-12-27
 
 修复一个会把应用拖死的注入循环，建议所有 v0.1.1 用户升级。
