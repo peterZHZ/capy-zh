@@ -120,6 +120,8 @@
     [/^Prefixes thread numbers, like (.+)$/, m => "为会话编号加前缀，例如 " + m[1]],
     [/^Could not inspect this folder with git rev-parse: (.+)$/, m => "无法用 git rev-parse 检查此文件夹：" + (lookup(m[1]) || m[1])],
     [/^Worktree$/, () => "工作树"],
+    [/^Couldn['’]t clone (.+)$/, m => "无法克隆 " + m[1]],
+    [/^Could not clone (.+)$/, m => "无法克隆 " + m[1]],
     [/^Continue on (.+) from checkpoint$/, m => "在 " + m[1] + " 上从检查点继续"],
     [/^Changes made on (.+) after the last cloud checkpoint won['"'"’]t come along$/, m => m[1] + " 上最后一个云端检查点之后的改动不会一并带过去"],
     [/^Continue on (.+)$/, m => "在 " + m[1] + " 上继续"],

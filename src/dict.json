@@ -2009,5 +2009,7 @@
   "Unarchive thread": "取消归档会话",
   "Delete thread": "删除会话",
   "Could not move to cloud": "无法移至云端",
-  "Delete project": "删除项目"
+  "Delete project": "删除项目",
+  "Folder already exists at": "文件夹已存在：",
+  "Folder already exists at this path": "此路径下已存在文件夹"
 }
