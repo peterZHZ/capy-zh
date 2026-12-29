@@ -2229,5 +2229,10 @@
   "Your account requires a passkey sign-in, so Capy paused your access until every passkey on it is trusted": "你的账号要求通行密钥登录，因此在所有通行密钥受信任之前 Capy 已暂停你的访问",
   "Your computers only run threads started from a browser your passkey confirmed, once per sign-in": "你的电脑只运行由通行密钥确认的浏览器启动的会话，每次登录一次",
   "Your password and email codes keep working, and you can require a passkey later on this page": "你的密码和邮箱验证码仍可使用，你可以稍后在此页面要求使用通行密钥",
-  "Resets": "重置"
+  "Resets": "重置",
+  "Add subscriber": "添加订阅者",
+  "Subscribers": "订阅者",
+  "Subscribers see this in their sidebar and get its notifications": "订阅者会在侧边栏看到此内容并收到它的通知",
+  "Create Captain": "创建 Captain",
+  "Remove subscriber": "移除订阅者"
 }
