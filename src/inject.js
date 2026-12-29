@@ -31,6 +31,21 @@
   }
 
   const TPL = [
+    [/^\$([\d,.]+)\/mo of usage$/, m => "含 $" + m[1] + "/月 用量"],
+    [/^then \$([\d,.]+)\/mo$/, m => "之后 $" + m[1] + "/月"],
+    [/^\$([\d,.]+)\/mo$/, m => "$" + m[1] + "/月"],
+    [/^([\d,]+) machine minutes · ([\d,]+) review credits a month$/, m => m[1] + " 机器分钟 · 每月 " + m[2] + " 点评审额度"],
+    [/^([\d,]+) review credits a month$/, m => "每月 " + m[1] + " 点评审额度"],
+    [/^Start (Capy [A-Za-z]+) for (\$[\d,.]+)$/, m => "以 " + m[2] + " 开始使用 " + (D[m[1]] || m[1])],
+    [/^Save (\d+)%$/, m => "省 " + m[1] + "%"],
+    [/^Add credits from (\$[\d,.]+)$/, m => m[1] + " 起添加抵扣金"],
+    [/^(\d+) waiting on you in the crew$/, m => "有 " + m[1] + " 个队员会话等你处理"],
+    [/^Open Image #(\d+): (.+)$/, m => "打开图片 #" + m[1] + "：" + m[2]],
+    [/^(.+) of (.+) token budget used, (\d+)%$/, m => "已用 " + m[1] + " / " + m[2] + " Token 预算，" + m[3] + "%"],
+    [/^Machine, (.+), worktree$/, m => "机器，" + m[1] + "，工作树"],
+    [/^Machine, (.+), current checkout$/, m => "机器，" + m[1] + "，当前检出"],
+    [/^Model: (.+)$/, m => "模型：" + sub(m[1])],
+    [/^(\d{1,2}):(\d{2}) (AM|PM)$/, m => { let h = parseInt(m[1], 10) % 12; if (m[3] === "PM") { h += 12; } return (h < 10 ? "0" : "") + h + ":" + m[2]; }],
     [/^Charged by (.+)$/, m => "由 " + m[1] + " 计费"],
     [/^(\d+) crew threads?$/, m => m[1] + " 个队员会话"],
     [/^What (.+) and its crew follow, and what it keeps for itself$/, m => m[1] + " 及其队员遵守什么规则，哪些留给自己"],

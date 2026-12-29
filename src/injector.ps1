@@ -4,11 +4,11 @@
 )
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$logFile = Join-Path $here "汉化运行.log"
+$logFile = Join-Path $here "capy-zh.log"
 function Log($m) { try { Add-Content -LiteralPath $logFile -Value ("[" + (Get-Date).ToString("MM-dd HH:mm:ss") + "] " + $m) -Encoding UTF8 } catch {} }
 
-$dictPath = Join-Path $here "词典.json"
-$tplPath = Join-Path $here "注入.js"
+$dictPath = Join-Path $here "dict.json"
+$tplPath = Join-Path $here "inject.js"
 $dictRaw = Get-Content -LiteralPath $dictPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $dictJson = $dictRaw | ConvertTo-Json -Depth 4 -Compress
 $payload = (Get-Content -LiteralPath $tplPath -Raw -Encoding UTF8).Replace("__DICT__", $dictJson)
