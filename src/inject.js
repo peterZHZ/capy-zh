@@ -1,8 +1,21 @@
 (() => {
+  // V 由注入器按 dict.json / inject.js 的内容戳生成：版本一致时重复注入直接跳过；
+  // 版本变化时保留原文记忆、拆掉旧实例后重新安装，实现词典热更新
+  const V = "__VERSION__";
+  if (window.__capyZh && window.__capyZhVersion === V) { return "skip"; }
   // 注入器每 2 秒查一次 __capyZh；界面还在启动时 __capyZh 尚未置位，
   // 必须用 __capyZhBoot 提前占坑，否则会被反复注入、把启动过程拖死
-  if (window.__capyZh || window.__capyZhBoot) { return "skip"; }
+  if (window.__capyZhBoot) { return "skip"; }
+  const isReload = !!(window.__capyZh || window.__capyZhTeardown);
+  if (isReload) {
+    try { if (typeof window.__capyZhTeardown === "function") { window.__capyZhTeardown(); } } catch (e) {}
+    window.__capyZhTeardown = null;
+    window.__capyZh = false;
+    window.__capyZhVersion = "";
+  }
   window.__capyZhBoot = true;
+  // 每次安装递增代号：热重载后旧节点上的 __zhLast 仍属旧代号，会被新词典重新翻译
+  const GEN = (window.__capyZhGen = (window.__capyZhGen || 0) + 1);
   function clearBoot() {
     try { delete window.__capyZhBoot; } catch (e) { window.__capyZhBoot = false; }
   }
@@ -473,7 +486,7 @@
       return cur;
     }
     if (cur === base) { return base; }
-    if (node.__zhLast !== undefined && cur === node.__zhLast) { return base; }
+    if (node.__zhLast === cur) { return base; }
     if (cur && !CJK.test(cur)) { window.__zhOrig.set(node, cur); return cur; }
     if (cur && CJK.test(cur)) {
       window.__zhOrig.delete(node);
@@ -487,11 +500,14 @@
     const p = node.parentElement;
     if (!p || skipped(p)) { return; }
     const cur = node.nodeValue;
-    if (node.__zhLast === cur) { return; }
+    // 同一实例内结果未变就跳过；热重载换了代号，所有旧节点都会按新词典重译
+    if (node.__zhGen === GEN && node.__zhLast === cur) { return; }
     const base = origOf(node);
     const v = tr(base);
-    if (v !== null && v !== cur) { node.nodeValue = v; node.__zhLast = v; }
-    else { node.__zhLast = cur; }
+    const next = v !== null ? v : base;
+    if (next !== cur) { node.nodeValue = next; }
+    node.__zhLast = next;
+    node.__zhGen = GEN;
   }
 
   const ATTRS = ["title", "aria-label", "placeholder", "alt"];
@@ -523,13 +539,18 @@
       }
       const nv = tr(base);
       if (nv !== null && nv !== v) { el.setAttribute(a, nv); el.__zhLastAttr[a] = nv; }
-      else if (nv === null) { delete el.__zhLastAttr[a]; }
+      else if (nv === null) {
+        if (last !== undefined && v === last && v !== base) { el.setAttribute(a, base); }
+        delete el.__zhLastAttr[a];
+      }
     }
   }
 
   // 单次扫描有预算：大页面（长会话）里全量扫描会把主线程卡住；预算用完时排队续扫，避免每次都从顶部重来
   const scanQueue = [];
   let scanTimer = null;
+  let mo = null;
+  let pollTimer = null;
   function runScanTask(task, budgetMs) {
     const t0 = performance.now();
     task.remaining = false;
@@ -588,13 +609,31 @@
     startScanTask(task, budgetMs || 120);
   }
 
+  function doTitle() {
+    try {
+      const t = document.title;
+      if (!t) { return; }
+      if (window.__zhTitleLast === t) {
+        // 当前标题是本脚本写入的译文，改用记住的英文原文重译
+      } else if (!CJK.test(t)) {
+        window.__zhTitleOrig = t;
+      } else if (/[A-Za-z]/.test(t)) {
+        // 「英文前缀 + 中文」的混合标题按原文重试
+        window.__zhTitleOrig = t;
+      } else {
+        // 应用自己写入的中文标题，不动
+        return;
+      }
+      const base = window.__zhTitleOrig || t;
+      const nt = tr(base);
+      if (nt !== null && nt !== t) { document.title = nt; window.__zhTitleLast = nt; }
+      else if (nt === null && t !== base) { document.title = base; window.__zhTitleLast = base; }
+    } catch (e) {}
+  }
+
   function startZh() {
   try { scan(document.body, 250); } catch (e) {}
-  try {
-    const t = document.title;
-    const nt = t ? tr(t) : null;
-    if (nt) { document.title = nt; }
-  } catch (e) {}
+  doTitle();
 
   // 变更批处理：页面初次渲染会一次性插入大量节点，逐个同步扫描是 O(n²)，会冻结界面
   const pendingRoots = new Set();
@@ -616,7 +655,7 @@
     if (flushTimer === null) { flushTimer = setTimeout(flushPending, 60); }
   }
 
-  const mo = new MutationObserver(list => {
+  mo = new MutationObserver(list => {
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
       if (m.type === "characterData") { doText(m.target); continue; }
@@ -633,19 +672,27 @@
   mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 
   // 兜底重扫：属性与标题始终刷新；文本全量扫描只在页面不大时做，长会话页面靠 MutationObserver 增量处理
-  setInterval(() => {
+  pollTimer = setInterval(() => {
     try {
       if (document.visibilityState !== "visible") { return; }
-      const t = document.title;
-      const nt = t ? tr(t) : null;
-      if (nt) { document.title = nt; }
+      doTitle();
     } catch (e) {}
     try {
       if (document.getElementsByTagName("*").length > 15000) { scanAttrs(document.body, 120); }
       else { scan(document.body, 180); }
     } catch (e) {}
   }, 5000);
+  // 热重载时先停掉旧实例的观察器、定时器与排队任务，避免两套实例同时改页面
+  window.__capyZhTeardown = () => {
+    try { if (mo) { mo.disconnect(); } } catch (e) {}
+    try { if (pollTimer !== null) { clearInterval(pollTimer); } } catch (e) {}
+    try { if (flushTimer !== null) { clearTimeout(flushTimer); flushTimer = null; } } catch (e) {}
+    try { if (scanTimer !== null) { clearTimeout(scanTimer); scanTimer = null; } } catch (e) {}
+    try { pendingRoots.clear(); } catch (e) {}
+    scanQueue.length = 0;
+  };
   window.__capyZh = true;
+  window.__capyZhVersion = V;
   clearBoot();
   }
 
@@ -683,6 +730,15 @@
       return;
     }
     setTimeout(waitReady, 400);
+  }
+  if (isReload) {
+    // 热重载：页面早已就绪，不再等启动检测，立即换上新词典重译
+    try { startZh(); } catch (e) {
+      clearBoot();
+      try { console.error("[capy-zh] 热重载失败", e); } catch (_) {}
+      return "error";
+    }
+    return "reloaded";
   }
   try { waitReady(); } catch (e) {
     clearBoot();

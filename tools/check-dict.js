@@ -146,9 +146,19 @@ const slotCount = (tpl.match(/__DICT__/g) || []).length;
 if (slotCount === 1) ok('inject.js 含单个 __DICT__ 占位符');
 else err('inject.js 的 __DICT__ 占位符应恰好 1 个，实际 ' + slotCount + ' 个');
 
-const bootGuard = /window\.__capyZh\s*\|\|\s*window\.__capyZhBoot/.test(tpl) && /window\.__capyZhBoot\s*=\s*true/.test(tpl);
-if (bootGuard) ok('inject.js 含启动期防重复注入守卫');
-else err('inject.js 缺少启动期防重复注入守卫（window.__capyZh || window.__capyZhBoot 早退）');
+const slotCountVer = (tpl.match(/__VERSION__/g) || []).length;
+if (slotCountVer === 1) ok('inject.js 含单个 __VERSION__ 占位符');
+else err('inject.js 的 __VERSION__ 占位符应恰好 1 个，实际 ' + slotCountVer + ' 个');
+
+const bootGuard = /window\.__capyZhBoot\s*=\s*true/.test(tpl) &&
+  /if \(window\.__capyZhBoot\) \{ return "skip"; \}/.test(tpl) &&
+  /window\.__capyZhVersion === V/.test(tpl);
+if (bootGuard) ok('inject.js 含启动期防重复注入守卫与热重载版本判断');
+else err('inject.js 缺少启动期防重复注入守卫或热重载版本判断');
+
+const hotReload = /__capyZhTeardown/.test(tpl) && /return "reloaded"/.test(tpl);
+if (hotReload) ok('inject.js 支持热重载（清理旧实例并重译）');
+else err('inject.js 缺少热重载清理或 reloaded 返回值');
 
 // 脚本引用的文件必须存在，且 *.ps1 需带 UTF-8 BOM（PowerShell 5.1 按本地代码页读无 BOM 文件）
 const srcFiles = fs.readdirSync(srcDir);
@@ -195,6 +205,8 @@ if (fs.existsSync(injectorPath)) {
     if (!injectorRefs.includes(need)) err('injector.ps1 未引用 ' + need);
   }
   if (!injectorRefs.some(n => /\.log$/i.test(n))) err('injector.ps1 未指定日志文件名');
+  if (!/__VERSION__/.test(inj)) err('injector.ps1 未替换 inject.js 的 __VERSION__ 占位符');
+  if (!/LastWriteTimeUtc/.test(inj) || !/热更新/.test(inj)) err('injector.ps1 缺少词典热更新（文件变更检测）');
 
   // 日志路径必须与中英文 README 的说明一致
   for (const logName of injectorRefs.filter(n => /\.log$/i.test(n))) {

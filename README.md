@@ -51,6 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1
    - `title` / `aria-label` / `placeholder` / `alt` 一起翻
    - 等宽字体区域（代码、变量名、命令）**一律不翻**
    - 记住每个节点的英文原文，词典更新后能重译旧节点
+4. 注入器每 2 秒检查 `dict.json` / `inject.js` 的时间戳：文件一保存，就把带新版本号的新词典重新注入页面，旧实例先拆除再按新词典重译旧节点（热更新）
 
 因为只改运行中的页面，Capy 的签名、自动更新、安装目录都不受影响。
 
@@ -60,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1
 install.ps1              建桌面快捷方式
 src/start-capy-zh.ps1    启动器：拉起 Capy + 注入器
 src/injector.ps1         注入器：CDP 连接、注入、保活
-src/inject.js            注入模板（__DICT__ 占位）
+src/inject.js            注入模板（__DICT__ / __VERSION__ 占位）
 src/dict.json            词典，英文原文 → 中文
 tools/check-dict.js      词典与脚本引用自检
 .github/workflows/check.yml  推送与 PR 时自动运行自检
@@ -74,7 +75,7 @@ node tools/check-dict.js
 
 词典由 PowerShell 读取，而 **PowerShell 的 JSON 解析不区分大小写**——`Tokens` 和 `tokens` 同时存在会让整个词典读不进去、注入器直接退出。提交前跑一次自检可以避免这个问题。
 
-自检会检查 JSON 合法性、精确重复键与大小写重复键、空值、键首尾空白、`inject.js` 的 `__DICT__` 占位符与启动期防重复注入守卫、`src/*.ps1` 引用到的文件是否都在 `src/` 里、`*.ps1` 是否带 UTF-8 BOM。任意一项失败退出码非零。向 GitHub 推送或提 PR 时，`.github/workflows/check.yml` 也会自动跑一遍，另外检查中英文 README 提到的日志路径与注入器一致。
+自检会检查 JSON 合法性、精确重复键与大小写重复键、空值、键首尾空白、`inject.js` 的 `__DICT__` / `__VERSION__` 占位符、防重复注入守卫与热重载支持、`src/*.ps1` 引用到的文件是否都在 `src/` 里、`*.ps1` 是否带 UTF-8 BOM。任意一项失败退出码非零。向 GitHub 推送或提 PR 时，`.github/workflows/check.yml` 也会自动跑一遍，另外检查中英文 README 提到的日志路径与注入器一致。
 
 ## 常见问题
 
@@ -83,6 +84,9 @@ node tools/check-dict.js
 
 **某个地方没翻译？**
 截图发 issue（附原文和所在页面）。词典是按英文原文精确匹配的，新版本新增的句子通常还没收录。
+
+**改了词典怎么生效？**
+直接编辑 `src/dict.json`（或 `src/inject.js` 里的模板/逐词表）并保存即可：注入器每 2 秒检查文件时间戳，发现变化后自动重载并把新词典推到所有打开的窗口，已显示的文案也会按新词典重译，不需要重启 Capy 或注入器。日志里会出现 `载入词典`、`检测到词典/脚本变更，热更新` 和 `热更新成功`；如果保存时 JSON 写坏了，日志会记录 `热更新读取失败` 并继续沿用旧词典，修好后保存即可。
 
 **Capy 自动更新后失效？**
 重新双击桌面图标。绝大多数条目按原文匹配，不受版本影响。

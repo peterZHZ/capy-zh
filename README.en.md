@@ -53,6 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1
    - also translates `title` / `aria-label` / `placeholder` / `alt`
    - monospace regions (code, variable names, commands) are **never** translated
    - remembers each node's original English text so updated dictionaries can retranslate old nodes
+4. The injector checks `dict.json` / `inject.js` timestamps every 2 seconds: as soon as a file is saved, it re-injects the new dictionary with a fresh version tag — the old instance is torn down and existing nodes are retranslated with the new dictionary (hot reload)
 
 Because it only touches the live page, Capy's code signing, auto-update, and installation directory are unaffected.
 
@@ -62,7 +63,7 @@ Because it only touches the live page, Capy's code signing, auto-update, and ins
 install.ps1              create the desktop shortcut
 src/start-capy-zh.ps1    launcher: start Capy + injector
 src/injector.ps1         injector: CDP connection, injection, keep-alive
-src/inject.js            injection template (__DICT__ placeholder)
+src/inject.js            injection template (__DICT__ / __VERSION__ placeholders)
 src/dict.json            dictionary, English source → Chinese
 tools/check-dict.js      dictionary and script-reference self-check
 .github/workflows/check.yml  runs the self-check on push and PR
@@ -76,7 +77,7 @@ node tools/check-dict.js
 
 PowerShell reads the dictionary, and **PowerShell's JSON parser is case-insensitive** — having both `Tokens` and `tokens` breaks the whole dictionary and the injector exits. Running the self-check before committing catches this.
 
-The check verifies JSON validity, exact duplicate keys and case-insensitive duplicate keys, empty values, leading/trailing whitespace in keys, the `__DICT__` placeholder and startup re-injection guard in `inject.js`, whether every file referenced by `src/*.ps1` exists in `src/`, whether `*.ps1` files start with a UTF-8 BOM, and whether the log path in both READMEs matches the injector. Any failure exits non-zero. On every push and pull request, `.github/workflows/check.yml` runs it automatically.
+The check verifies JSON validity, exact duplicate keys and case-insensitive duplicate keys, empty values, leading/trailing whitespace in keys, the `__DICT__` / `__VERSION__` placeholders, startup re-injection guard, and hot-reload support in `inject.js`, whether every file referenced by `src/*.ps1` exists in `src/`, whether `*.ps1` files start with a UTF-8 BOM, and whether the log path in both READMEs matches the injector. Any failure exits non-zero. On every push and pull request, `.github/workflows/check.yml` runs it automatically.
 
 ## Troubleshooting
 
@@ -85,6 +86,9 @@ Check `src/capy-zh.log` first; it should contain `载入词典 N 条` and `注�
 
 **Some text is untranslated.**
 Open an issue with a screenshot, the English source text, and the screen where it appears. Matching is exact on the English source, so newly added strings are often not in the dictionary yet.
+
+**How do dictionary edits take effect?**
+Just edit `src/dict.json` (or the templates/word table in `src/inject.js`) and save: the injector checks both files' timestamps every 2 seconds, reloads them on change, and pushes the new dictionary to every open window. Text already on screen is retranslated with the new dictionary, with no restart of Capy or the injector. The log shows `载入词典`, `检测到词典/脚本变更，热更新` and `热更新成功`; if the saved JSON is broken, it logs `热更新读取失败` and keeps using the previous dictionary until the file is valid again.
 
 **Localization stopped after a Capy update.**
 Double-click the desktop shortcut again. Most entries match by source text and are unaffected by version updates.

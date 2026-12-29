@@ -25,10 +25,40 @@ foreach ($p in @($dictPath, $tplPath)) {
     exit 1
   }
 }
-$dictRaw = Get-Content -LiteralPath $dictPath -Raw -Encoding UTF8 | ConvertFrom-Json
-$dictJson = $dictRaw | ConvertTo-Json -Depth 4 -Compress
-$payload = (Get-Content -LiteralPath $tplPath -Raw -Encoding UTF8).Replace("__DICT__", $dictJson)
-Log ("载入词典 " + ($dictRaw.PSObject.Properties | Measure-Object).Count + " 条，脚本 " + $payload.Length + " 字符")
+
+# 词典与脚本的内容戳：任一文件写入后戳变化，注入器据此热更新页面
+function Get-SourceStamp {
+  $parts = @()
+  foreach ($p in @($dictPath, $tplPath)) {
+    try {
+      $f = Get-Item -LiteralPath $p -ErrorAction Stop
+      $parts += ([string]$f.LastWriteTimeUtc.Ticks + ":" + [string]$f.Length)
+    } catch {
+      $parts += "missing"
+    }
+  }
+  return ($parts -join "-")
+}
+
+function Load-Source {
+  $stamp = Get-SourceStamp
+  $dictRaw = (Get-Content -LiteralPath $dictPath -Raw -Encoding UTF8) | ConvertFrom-Json
+  $dictJson = $dictRaw | ConvertTo-Json -Depth 4 -Compress
+  $tpl = Get-Content -LiteralPath $tplPath -Raw -Encoding UTF8
+  $text = $tpl.Replace("__DICT__", $dictJson).Replace("__VERSION__", $stamp)
+  return @{ payload = $text; version = $stamp; stamp = $stamp; count = ($dictRaw.PSObject.Properties | Measure-Object).Count }
+}
+
+try {
+  $source = Load-Source
+} catch {
+  Log ("载入词典失败: " + $_.Exception.Message)
+  exit 1
+}
+$payload = $source.payload
+$version = $source.version
+$loadedStamp = $source.stamp
+Log ("载入词典 " + $source.count + " 条，脚本 " + $payload.Length + " 字符")
 
 function Get-CapyTargets {
   try {
@@ -97,6 +127,19 @@ while ($true) {
     Log "Capy 已退出，注入器结束"
     break
   }
+  # 词典或模板被保存后自动重载，并在下一轮把新版本推到所有页面（无需重启 Capy）
+  $stampNow = Get-SourceStamp
+  if ($stampNow -ne $loadedStamp) {
+    try {
+      $source = Load-Source
+      $payload = $source.payload
+      $version = $source.version
+      $loadedStamp = $source.stamp
+      Log ("检测到词典/脚本变更，热更新：" + $source.count + " 条，" + $payload.Length + " 字符")
+    } catch {
+      Log ("热更新读取失败，继续使用旧版本：" + $_.Exception.Message)
+    }
+  }
   $targets = @(Get-CapyTargets)
   if ($targets.Count -eq 0) { Start-Sleep -Milliseconds 1500; continue }
   $alive = @{}
@@ -116,16 +159,16 @@ while ($true) {
         Log ("已连接页面: " + $target.url)
         $c.injectFail = 0
       }
-      $chk = Send-Cdp $c.ws 1 "Runtime.evaluate" @{ expression = "!!window.__capyZh"; returnByValue = $true }
+      $chk = Send-Cdp $c.ws 1 "Runtime.evaluate" @{ expression = "window.__capyZh ? String(window.__capyZhVersion || '') : ''"; returnByValue = $true }
       if ($null -eq $chk) { throw "CDP 无响应（检查注入状态）" }
-      $installed = $false
-      if ($chk.result -and $chk.result.result) { $installed = [bool]$chk.result.result.value }
-      if (-not $installed) {
+      $curVer = ""
+      if ($chk.result -and $chk.result.result) { $curVer = [string]$chk.result.result.value }
+      if ($curVer -ne $version) {
         $r = Send-Cdp $c.ws 2 "Runtime.evaluate" @{ expression = $payload; returnByValue = $true; awaitPromise = $false }
         $val = $null
         if ($r -and $r.result -and $r.result.result) { $val = $r.result.result.value }
-        if ($val -eq "installed") {
-          Log "注入成功"
+        if ($val -eq "installed" -or $val -eq "reloaded") {
+          if ($val -eq "reloaded") { Log ("热更新成功（版本 " + $version + "）") } else { Log "注入成功" }
           $c.injectFail = 0
           $c.warned = $false
           $failCount = 0
