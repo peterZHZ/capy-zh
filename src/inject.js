@@ -121,6 +121,7 @@
     [/^Could not inspect this folder with git rev-parse: (.+)$/, m => "无法用 git rev-parse 检查此文件夹：" + (lookup(m[1]) || m[1])],
     [/^Worktree$/, () => "工作树"],
     [/^Couldn['’]t clone (.+)$/, m => "无法克隆 " + m[1]],
+    [/^(.+) was removed from Capy, so this thread can['’]t run on it$/, m => m[1] + " 已从 Capy 中移除，因此此会话无法在它上面运行"],
     [/^Could not clone (.+)$/, m => "无法克隆 " + m[1]],
     [/^Continue on (.+) from checkpoint$/, m => "在 " + m[1] + " 上从检查点继续"],
     [/^Changes made on (.+) after the last cloud checkpoint won['"'"’]t come along$/, m => m[1] + " 上最后一个云端检查点之后的改动不会一并带过去"],
