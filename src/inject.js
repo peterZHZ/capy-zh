@@ -69,6 +69,7 @@
     [/^Where this (.+) clones the repositories of a new project, never inside a linked repository$/, m => "这台 " + m[1] + " 克隆新项目仓库的位置，绝不会放在已关联的仓库内"],
     [/^Where Capy creates a worktree for each new thread on this (.+), existing ones stay where they are$/, m => "Capy 在这台 " + m[1] + " 上为每个新会话创建工作树的位置，已有工作树保持原位"],
     [/^Start a thread on this (.+) and pick the project['’]s folder$/, m => "在这台 " + m[1] + " 上开始一个会话，并选择项目文件夹"],
+    [/^Editor for threads on this (.+), cloud machine files open in the pane$/, m => "这台 " + m[1] + " 上会话使用的编辑器，云端机器上的文件会在面板中打开"],
     [/^Every thread of yours can click and type in apps on this (.+); PR reviews and automations someone else edited never can$/, m => "你的所有会话都可以在这台 " + m[1] + " 上的应用中点击和输入；其他人编辑过的 PR 评审和自动化永远不可以"],
     [/^The device owner['’]s threads can click and type in apps on this (.+); others ask the owner first$/, m => "设备所有者的会话可以在这台 " + m[1] + " 上的应用中点击和输入；其他人需先征得所有者同意"],
     [/^Each thread asks you before it clicks or types in apps on this (.+)$/, m => "每个会话在这台 " + m[1] + " 上的应用中点击或输入前都会询问你"],

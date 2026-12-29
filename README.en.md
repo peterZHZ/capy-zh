@@ -2,9 +2,9 @@
 
 **Unofficial Chinese (Simplified) UI localization for the [Capy](https://capy.ai) desktop app on Windows.**
 
-It does **not** modify, repack, or replace any file inside the Capy installation. A small PowerShell injector attaches to the running app over the Chrome DevTools Protocol and translates the UI at runtime, using a curated dictionary of 1512 entries.
+It does **not** modify, repack, or replace any file inside the Capy installation. A small PowerShell injector attaches to the running app over the Chrome DevTools Protocol and translates the UI at runtime, using a curated dictionary of 1790 entries.
 
-- 1512 dictionary entries covering settings, projects, threads, context menus, dialogs, the context panel, and the usage panel
+- 1790 dictionary entries covering settings, projects, threads, context menus, dialogs, the context panel, and the usage panel
 - One-command install; after that, launch from the desktop shortcut as usual
 - After a Capy update, relaunching from the shortcut usually restores localization — no reinstall needed
 
