@@ -27,6 +27,7 @@
 - 补：桌面应用「在登录」页托盘选项与设置各页覆盖补漏，词典 1512 → 1790 条（`Open a window, or start hidden in the system tray`、`Stay in system tray`、`Stay in menu bar` 以及账单、用量、模型、集成、快捷键等页剩余文案），另补编辑器描述模板。
 - 补：设备权限弹窗与等待/重连状态文案，词典 1790 → 1833 条（`Capy wants to use {设备}`、`Capy retries this once you allow`、`Covers crew threads that start later too`、`All your threads on {设备}` 等），并新增 `{名字} and its crew, then asks again`、`Waiting on {设备} to reconnect` 等模板。
 - 补：设备详情页字段与状态文案，词典 1833 → 1851 条（`Paired`、`Keep awake while agents are running`、`Type`、`Chip`、`Queued since {时间}`、`Message {名字}`、`Waiting on installing … via winget` 等），并补齐同页 `What this PC shares`、`Where this PC clones…`、`Where Capy creates a worktree…`、`Stops this PC…` 的整句词条。
+- 补：菜单与确认框/提示文案专项，词典 1859 → 2011 条（`Cancel keep awake`、`Confirm overwrite`、`Discard unsaved changes?`、`Restore this version`、`Disconnect workspace app?`、`Keep new work off Capy's cloud?`、`Remove trigger`、`Delete instruction?` 等），并新增 `Delete {名称}`、`Close {名称}`、`Connect {名称} to continue`、`Archive {N} threads` 等动态模板。
 
 ## 0.1.4 — 2026-12-28
 
