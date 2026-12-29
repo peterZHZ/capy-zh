@@ -26,6 +26,10 @@
       let seg = null;
       if (has(p)) { seg = D[p]; changed = true; }
       else if (Object.prototype.hasOwnProperty.call(CONN, p.toLowerCase())) { seg = CONN[p.toLowerCase()]; changed = true; }
+      else {
+        const w = wordFallback(p);
+        if (w !== null) { seg = w; changed = true; }
+      }
       if (seg === null) { seg = p; }
       if (out && !CJK.test(out.slice(-1)) && !CJK.test(seg.slice(0, 1))) { out += " "; }
       out += seg;
@@ -61,7 +65,13 @@
     [/^(.+) and the crew can use any model enabled for your organization$/, m => m[1] + " 和队员可以使用你的组织已启用的任何模型"],
     [/^Scheduled and triggered runs that report to (.+)$/, m => "定时和触发的运行，结果汇报给 " + m[1]],
     [/^Where (.+) and its crew work, and the accounts they use$/, m => m[1] + " 及其队员在哪里工作，以及它们使用哪些账号"],
-    [/^Not enough credits for a cloud machine\.?$/, m => "云机器额度不足"],
+    [/^Not enough credits\.?$/, m => "抵扣金不足"],
+    [/^Not enough credits for a cloud machine\.?$/, m => "云机器抵扣金不足"],
+    [/^Not enough credits for a cloud device\.?$/, m => "云设备抵扣金不足"],
+    [/^No credit card required\.?$/, m => "无需信用卡"],
+    [/^Turn on (.+)$/, m => "开启" + sub(m[1])],
+    [/^Turn off (.+)$/, m => "关闭" + sub(m[1])],
+    [/^Unable to (.+)$/, m => { const r = lookup(m[1]) || wordFallback(m[1]); return r && r !== m[1] ? "无法" + r : null; }],
     [/^Can ?not move to the cloud\.?$/, m => "无法移动到云端"],
     [/^Can'?t move to the cloud\.?$/, m => "无法移动到云端"],
     [/^(?:Can ?not|Cannot|Can['’]?t|Couldn['’]?t|Could not)$/i, m => "无法"],
@@ -69,10 +79,10 @@
     [/^(?:Could ?not|Couldn['’]?t) (.+)$/i, m => { const r = lookup(m[1]) || wordFallback(m[1]); return r && r !== m[1] ? "无法" + r : null; }],
     [/^(\d+)% cache hits?$/, m => "缓存命中 " + m[1] + "%"],
     [/^Compact (at|in)$/, m => "压缩阈值"],
-    [/^Default is ([\d,]+), up to ([\d,]+) tokens?$/, m => "默认 " + m[1] + "，最高 " + m[2] + " 个令牌"],
-    [/^([\d.]+[KMB]?) \/ ([\d.]+[KMB]?) tokens?$/, m => m[1] + " / " + m[2] + " 个令牌"],
-    [/^([\d.]+[KMB]?) tokens?$/, m => m[1] + " 个令牌"],
-    [/^[Tt]okens?$/, m => "个令牌"],
+    [/^Default is ([\d,]+), up to ([\d,]+) tokens?$/, m => "默认 " + m[1] + "，最高 " + m[2] + " Token"],
+    [/^([\d.]+[KMB]?) \/ ([\d.]+[KMB]?) tokens?$/, m => m[1] + " / " + m[2] + " Token"],
+    [/^([\d.]+[KMB]?) tokens?$/, m => m[1] + " Token"],
+    [/^[Tt]okens?$/, m => "Token"],
     [/^([\d.]+[KMB]?) used( \([\d.]+%\))?$/, m => m[1] + " 已使用" + (m[2] || "")],
     [/^Edit shortcut for (.+)$/, m => "编辑「" + sub(m[1]) + "」快捷键"],
     [/^Actions for (.+)$/, m => "「" + sub(m[1]) + "」的操作"],
@@ -81,23 +91,25 @@
     [/^Threads from (.+)$/, m => "来自" + sub(m[1]) + "的会话"],
     [/^(Mentioned you|Failed|Pull request merged|Review finished), (Desktop app|Slack)$/, m => sub(m[1]) + " · " + sub(m[2])],
     [/^(.+) actions$/, m => sub(m[1]) + " 操作"],
-    [/^(.+) vs last period$/, m => m[1] + "，对比上一周期"],
+    [/^(.+) vs last period$/, m => sub(m[1]) + "，对比上一周期"],
     [/^Email a receipt to (.+) after each payment$/, m => "每次付款后把收据邮件发送至 " + m[1]],
     [/^Everyone at (.+)$/, m => sub(m[1]).replace(/\s+的\s*$/, "") + "全体成员"],
     [/^You in (.+)$/, m => "你在 " + sub(m[1]) + " 中"],
     [/^What Capy sends to (.+)$/, m => "Capy 发送至 " + m[1] + " 的内容"],
     [/^Sent to admins of (.+)$/, m => "发送给 " + sub(m[1]) + " 的管理员"],
-    [/^Filter to (.+)$/, m => "仅显示 " + m[1]],
-    [/^Share (.+)$/, m => "分享「" + m[1] + "」"],
+    [/^Filter to (.+)$/, m => "仅显示 " + sub(m[1])],
+    [/^Share (.+)$/, m => "分享「" + sub(m[1]) + "」"],
     [/^Signed in as (.+?), switch to the account this link was shared with or ask its sender for access$/, m => "当前登录：" + m[1] + "。请切换到该链接分享给的账户，或向发送者申请访问权限"],
-    [/^Signed in as (.+)$/, m => "当前登录：" + m[1]],
+    [/^Signed in as (.+)$/, m => "当前登录：" + sub(m[1])],
     [/^Can.?t open this thread$/, m => "无法打开此会话"],
-    [/^Invite (.+)$/, m => "邀请 " + m[1]],
+    [/^Invite (.+)$/, m => "邀请" + sub(m[1])],
     [/^Use paid (.+)$/, m => "使用付费版 " + m[1]],
     [/^Worked for (\d+)m (\d+)s$/, m => "工作用时 " + m[1] + " 分 " + m[2] + " 秒"],
     [/^Worked for (.+)$/, m => "工作用时 " + sub(m[1])],
     [/^Switched to (.+)$/, m => "已切换到 " + m[1].split(" · ").map(x => lookup(x) || x).join(" · ")],
-    [/^The free (.+) with ads isn't available in your region, use (.+) paid or pick another model$/, m => "带广告的免费版 " + m[1] + " 在你所在地区不可用；可改用付费版 " + m[2] + "，或选择其他模型"],
+    [/^The free (.+) with ads isn't available in your region, use (.+) paid or pick another model$/, m => "带广告的免费模型 " + m[1] + " 在你所在地区不可用；可改用付费版 " + m[2] + "，或选择其他模型"],
+    [/^Reviews run on pull requests (.+) authors when the repository and filters allow$/, m => "当仓库与筛选条件允许时，对 " + m[1] + " 创建的拉取请求执行评审"],
+    [/^(.+)['’]s workspace$/, m => sub(m[1]) + " 的工作区"],
     [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), ([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) \((.+)\), (\d+) touches?$/, m => WD[m[1]] + "，" + MO[m[2]] + m[3] + "日 " + m[4] + "，" + m[6] + " 次操作"],
     [/^(\d+)\s*s ago$/, m => m[1] + " 秒前"],
     [/^Folder is outside the reachable folders:?\s*(.*)$/, m => "该文件夹不在可访问范围内：" + (m[1] || "")],
@@ -122,10 +134,10 @@
     [/^(\d+)\s*touches? in (\d+) days$/, m => m[1] + " 次操作 / " + m[2] + " 天"],
     [/^(\d+)\s*touches?$/, m => m[1] + " 次操作"],
     [/^(\d+)% read from cache$/, m => m[1] + "% 来自缓存"],
-    [/^([A-Z][a-z]{2}) (\d{4})$/, m => m[2] + "年" + MO[m[1]]],
+    [/^([A-Z][a-z]{2}) (\d{4})$/, m => (MO[m[1]] ? m[2] + "年" + MO[m[1]] : null)],
     [/^([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] ? MO[m[1]] + m[2] + "日" : null)],
-    [/^([A-Z][a-z]{2}) (\d{1,2}) – ([A-Z][a-z]{2}) (\d{1,2})$/, m => MO[m[1]] + m[2] + "日 – " + MO[m[3]] + m[4] + "日"],
-    [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) (AM|PM)$/, m => MO[m[1]] + m[2] + "日 " + m[3] + ":" + m[4] + m[5]],
+    [/^([A-Z][a-z]{2}) (\d{1,2}) – ([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] && MO[m[3]] ? MO[m[1]] + m[2] + "日 – " + MO[m[3]] + m[4] + "日" : null)],
+    [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) (AM|PM)$/, m => (MO[m[1]] ? MO[m[1]] + m[2] + "日 " + (m[5] === "PM" ? "下午" : "上午") + m[3] + ":" + m[4] : null)],
     [/^(.+), (\d+) touches?$/, m => sub(m[1]) + "，" + m[2] + " 次操作"]
   ];
 
@@ -161,15 +173,15 @@
     "installed": "已安装", "instructions": "指令", "integration": "集成", "integrations": "集成", "invitation": "邀请",
     "invitations": "邀请", "invite": "邀请", "invited": "已邀请", "invoice": "发票", "join": "加入",
     "joined": "已加入", "key": "密钥", "keys": "密钥", "last": "上一个", "layout": "布局",
-    "leave": "离开", "limit": "限制", "limits": "限制", "link": "关联", "linked": "已关联",
+    "leave": "离开", "limit": "限制", "limits": "限制", "link": "链接", "linked": "已关联",
     "loading": "加载中", "local": "本地", "log": "日志", "login": "登录", "logout": "退出登录",
     "logs": "日志", "machine": "机器", "machines": "机器", "manage": "管理", "manual": "手动",
-    "manually": "手动", "member": "成员", "members": "成员", "memory": "内存", "menu": "菜单",
+    "manually": "手动", "member": "成员", "members": "成员", "memory": "记忆", "menu": "菜单",
     "merge": "合并", "merged": "已合并", "message": "消息", "messages": "消息", "method": "方式",
     "metric": "指标", "metrics": "指标", "minute": "分钟", "minutes": "分钟", "model": "模型",
     "models": "模型", "month": "月", "months": "个月", "move": "移动", "moved": "已移动",
     "name": "名称", "need": "需要", "needs": "需要", "new": "新", "next": "下一步",
-    "note": "说明", "notes": "备注", "notification": "通知", "notifications": "通知", "number": "数量",
+    "note": "说明", "notes": "说明", "notification": "通知", "notifications": "通知", "number": "数量",
     "ok": "确定", "open": "打开", "optional": "可选", "order": "顺序", "organization": "组织",
     "organizations": "组织", "owner": "所有者", "page": "页面", "paid": "付费版", "password": "密码",
     "passkey": "通行密钥", "passkeys": "通行密钥", "path": "路径", "paths": "路径", "pause": "暂停",
@@ -179,12 +191,12 @@
     "privacy": "隐私", "private": "私有", "proceed": "继续", "project": "项目", "projects": "项目",
     "provider": "服务商", "public": "公开", "pull": "拉取", "quota": "配额", "range": "范围",
     "rate": "比率", "recommended": "推荐", "record": "记录", "records": "记录", "refresh": "刷新",
-    "region": "地区", "reject": "拒绝", "release": "版本", "releases": "版本", "reload": "重新加载",
+    "region": "地区", "reject": "拒绝", "release": "发布", "releases": "发布", "reload": "重新加载",
     "remote": "远程", "remove": "移除", "removed": "已移除", "rename": "重命名", "reply": "回复",
     "repo": "仓库", "repos": "仓库", "repository": "仓库", "repositories": "仓库", "request": "请求",
     "requests": "请求", "required": "必填", "reset": "重置", "restart": "重启", "resume": "恢复",
     "retry": "重试", "revert": "还原", "revoke": "撤销", "review": "评审", "reviews": "评审",
-    "reviewer": "评审人", "revoke": "撤销", "role": "角色", "roles": "角色", "run": "运行",
+    "reviewer": "评审人", "role": "角色", "roles": "角色", "run": "运行",
     "running": "运行中", "save": "保存", "saved": "已保存", "search": "搜索", "secret": "机密",
     "secrets": "机密", "security": "安全", "select": "选择", "selected": "已选择", "send": "发送",
     "sent": "已发送", "session": "会话", "sessions": "会话", "setting": "设置", "settings": "设置",
@@ -196,7 +208,7 @@
     "tabs": "标签页", "team": "团队", "teams": "团队", "terms": "条款", "theme": "主题",
     "thread": "会话", "threads": "会话", "time": "时间", "timezone": "时区", "tip": "提示",
     "tips": "提示", "title": "标题", "today": "今天", "token": "Token", "tokens": "Token",
-    "tomorrow": "明天", "total": "总计", "trial": "试用", "turn": "开启", "unable": "无法",
+    "tomorrow": "明天", "total": "合计", "trial": "试用", "turn": "轮次", "unable": "无法",
     "undo": "撤销", "uninstall": "卸载", "update": "更新", "updated": "已更新", "updates": "更新",
     "upgrade": "升级", "upload": "上传", "usage": "用量", "use": "使用", "used": "已使用",
     "user": "用户", "users": "用户", "using": "使用", "variable": "变量", "variables": "变量",
@@ -205,7 +217,7 @@
     "web": "网页", "week": "周", "weeks": "周", "window": "窗口", "workspace": "工作区",
     "workspaces": "工作区", "wrong": "出错", "year": "年", "years": "年", "yesterday": "昨天",
     "another": "其他", "anything": "任何内容", "something": "某些内容", "nothing": "无", "someone": "有人",
-    "nobody": "无人", "anyone": "任何人", "everyone": "所有成员", "may": "可能", "might": "可能",
+    "nobody": "无人", "anyone": "任何人", "everyone": "所有人", "may": "可能", "might": "可能",
     "must": "必须", "should": "应", "can": "可以", "cannot": "无法", "could": "可以", "will": "将",
     "would": "将", "does": "会", "did": "已", "has": "有", "have": "有", "had": "有",
     "is": "是", "are": "是", "was": "是", "were": "是", "be": "为", "been": "已",
@@ -224,19 +236,19 @@
     "why": "为什么", "how": "如何", "what": "什么", "which": "哪个", "who": "谁", "up": "上",
     "down": "下", "out": "出", "once": "一次", "twice": "两次", "first": "第一", "second": "第二",
     "able": "能够", "made": "已", "make": "使", "get": "获取", "got": "已获取", "give": "给予",
-    "keep": "保留", "know": "知道", "let": "让", "like": "如", "look": "查看", "made": "已",
+    "keep": "保留", "know": "知道", "let": "让", "like": "如", "look": "查看",
     "put": "放置", "see": "查看", "set": "设置", "take": "花费", "think": "认为", "try": "尝试",
     "want": "想要", "work": "工作", "works": "有效", "write": "写入", "read": "读取", "readonly": "只读"
   };
   // 补充常用词（右键菜单、权限、订阅、状态等）
   Object.assign(WORD, {
-    "access": "访问", "listed": "列入的", "acts": "处理", "leave": "离开", "left": "剩余",
+    "access": "访问", "listed": "列入的", "acts": "处理", "left": "剩余",
     "unread": "未读", "mute": "静音", "muted": "已静音", "unmute": "取消静音", "fork": "派生",
-    "forks": "派生", "settle": "归档", "settled": "已归档", "archive": "归档", "archived": "已归档",
+    "forks": "派生", "settle": "归档", "settled": "已归档",
     "unarchive": "取消归档", "pin": "置顶", "pinned": "已置顶", "tags": "标签", "tag": "标签",
     "promote": "升级", "regenerate": "重新生成", "automate": "自动化", "automation": "自动化",
     "automations": "自动化", "unsubscribe": "取消订阅", "subscribe": "订阅", "subscribed": "已订阅",
-    "subscription": "订阅", "duplicate": "复制一份", "export": "导出", "imported": "已导入",
+    "subscription": "订阅", "imported": "已导入",
     "grants": "授权", "granted": "已授予", "deny": "拒绝", "denied": "已拒绝", "approve": "批准",
     "approved": "已批准", "queued": "排队中", "succeeded": "成功", "attempt": "尝试",
     "attempts": "尝试", "exceeded": "已超出", "remaining": "剩余", "expires": "到期",
@@ -293,15 +305,21 @@
       const low = tok.toLowerCase();
       if (Object.prototype.hasOwnProperty.call(WORD, low)) { hit++; }
       else if (Object.prototype.hasOwnProperty.call(KEEP, low)) { keep++; }
-      else if (tok.length >= 4 && tok === tok.toLowerCase()) { bad++; }
+      else if (tok.length >= 3) { bad++; }
     }
     if (en < 1) { return null; }
     if (en > 8) { return null; }
     if (hit < 1) { return null; }
-    // 含未收录的小写长词时不做半英半中的拼接，整句保留原文等补词
+    // 有未收录的词就不做半英半中的拼接，整句保留原文等补词
     if (bad > 0) { return null; }
-    if (en >= 3 && (hit + keep) < en) { return null; }
-    if (en >= 3 && hit / (en - keep) < 0.5) { return null; }
+    if (en >= 2 && (hit + keep) < en) { return null; }
+    // 三词以上的含介词/连词短句语序与中文不同，逐词拼接容易出错，交给模板或整句词典
+    if (en >= 3) {
+      for (let i = 0; i < toks.length; i++) {
+        const tk = toks[i].toLowerCase();
+        if (tk === "on" || tk === "in" || tk === "to" || tk === "for" || tk === "of" || tk === "with" || tk === "from" || tk === "at" || tk === "by") { return null; }
+      }
+    }
     let out = "";
     for (let i = 0; i < toks.length; i++) {
       const tok = toks[i];
@@ -349,19 +367,20 @@
       if (cand !== null && cand !== undefined) { return lead + cand + tail; }
       return null;
     }
-    let body = null;
-    if (t.indexOf(" | ") > 0) {
-      const segs = t.split(" | ").map(x => lookup(x) || x);
-      const joined = segs.join(" | ");
-      if (joined !== t) { body = joined; }
-    } else if (t.indexOf(" · ") > 0) {
-      // "PETER · New worktree" 这类用中点拼装的标题，逐段翻译
-      const segs = t.split(" · ").map(x => lookup(x) || x);
-      const joined = segs.join(" · ");
-      if (joined !== t) { body = joined; }
-    } else {
-      body = lookup(t);
-      if (body === null) { body = wordFallback(t); }
+    let body = lookup(t);
+    if (body === null) {
+      if (t.indexOf(" | ") > 0) {
+        const segs = t.split(" | ").map(x => lookup(x) || x);
+        const joined = segs.join(" | ");
+        if (joined !== t) { body = joined; }
+      } else if (t.indexOf(" · ") > 0) {
+        // "PETER · New worktree" 这类用中点拼装的标题，逐段翻译
+        const segs = t.split(" · ").map(x => lookup(x) || x);
+        const joined = segs.join(" · ");
+        if (joined !== t) { body = joined; }
+      } else {
+        body = wordFallback(t);
+      }
     }
     if (body === null) { return null; }
     // 译文以中文结尾时丢掉原文的尾随空格，避免“克隆到这台 电脑”这种缝
@@ -372,42 +391,23 @@
   const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1, SAMP: 1, IFRAME: 1, CANVAS: 1 };
 
   function skipped(el) {
-    const chain = [];
     for (let n = el; n; n = n.parentElement) {
-      if (n.__zhSkip !== undefined) {
-        for (let i = 0; i < chain.length; i++) { chain[i].__zhSkip = n.__zhSkip; }
-        return n.__zhSkip;
-      }
-      let hit = false;
-      if (SKIP_TAGS[n.tagName] || n.isContentEditable) { hit = true; }
-      else {
-        const cls = n.className;
-        if (typeof cls === "string" && (cls.indexOf("cm-editor") >= 0 || cls.indexOf("monaco-editor") >= 0 || cls.indexOf("xterm") >= 0)) { hit = true; }
-        else {
-          // 代码块/行内代码：等宽字体区域一律不译，避免把变量名翻成中文（曾把 attempt 译成 尝试）
-          if (n.__zhMono === undefined) {
-            let mono = false;
-            try {
-              const ff = getComputedStyle(n).fontFamily || "";
-              mono = /mono|consolas|menlo|courier/i.test(ff);
-            } catch (e) { mono = false; }
-            n.__zhMono = mono;
-          }
-          if (n.__zhMono) { hit = true; }
-        }
-      }
-      chain.push(n);
-      if (hit) {
-        for (let i = 0; i < chain.length; i++) { chain[i].__zhSkip = true; }
-        return true;
-      }
+      if (SKIP_TAGS[n.tagName] || n.isContentEditable) { return true; }
+      const cls = n.className;
+      if (typeof cls === "string" && (cls.indexOf("cm-editor") >= 0 || cls.indexOf("monaco-editor") >= 0 || cls.indexOf("xterm") >= 0)) { return true; }
+      // 代码块/行内代码：等宽字体区域一律不译，避免把变量名翻成中文（曾把 attempt 译成 尝试）
+      try {
+        const ff = getComputedStyle(n).fontFamily || "";
+        if (/mono|consolas|menlo|courier/i.test(ff)) { return true; }
+      } catch (e) {}
     }
-    for (let i = 0; i < chain.length; i++) { chain[i].__zhSkip = false; }
     return false;
   }
 
   // 记录每个文本节点的英文原文，跨注入实例保存在 window 上，便于词典更新后重译旧节点
-  window.__zhOrig = window.__zhOrig || new Map();
+  if (!(window.__zhOrig instanceof WeakMap)) {
+    try { window.__zhOrig = new WeakMap(); } catch (e) { window.__zhOrig = new Map(); }
+  }
   function origOf(node) {
     let base = window.__zhOrig.get(node);
     const cur = node.nodeValue;
@@ -431,7 +431,6 @@
     if (!p || skipped(p)) { return; }
     const cur = node.nodeValue;
     if (node.__zhLast === cur) { return; }
-    if (window.__zhOrig.size > 20000) { window.__zhOrig.clear(); }
     const base = origOf(node);
     const v = tr(base);
     if (v !== null && v !== cur) { node.nodeValue = v; node.__zhLast = v; }
@@ -443,10 +442,14 @@
     if (!el.getAttribute) { return; }
     if (!el.__zhOrig) { el.__zhOrig = {}; }
     if (!el.__zhLastAttr) { el.__zhLastAttr = {}; }
+    let skipChecked = false;
+    let skipHit = false;
     for (let i = 0; i < ATTRS.length; i++) {
       const a = ATTRS[i];
       const v = el.getAttribute(a);
       if (!v) { continue; }
+      if (!skipChecked) { skipHit = skipped(el); skipChecked = true; }
+      if (skipHit) { return; }
       let base = el.__zhOrig[a];
       const last = el.__zhLastAttr[a];
       if (base === undefined) {
@@ -467,25 +470,65 @@
     }
   }
 
-  // 单次扫描有预算：大页面（长会话）里全量扫描会把主线程卡住，导致会话一直停在“加载中”
+  // 单次扫描有预算：大页面（长会话）里全量扫描会把主线程卡住；预算用完时排队续扫，避免每次都从顶部重来
+  const scanQueue = [];
+  let scanTimer = null;
+  function runScanTask(task, budgetMs) {
+    const t0 = performance.now();
+    task.remaining = false;
+    if (task.phase === "attrs") {
+      while (task.ai < task.els.length) {
+        const el = task.els[task.ai++];
+        if (el.isConnected) { doAttrs(el); }
+        if ((task.ai & 63) === 0 && performance.now() - t0 > budgetMs) { task.remaining = true; return; }
+      }
+      if (task.attrsOnly) { task.done = true; return; }
+      task.phase = "text";
+    }
+    if (task.phase === "text") {
+      if (!task.texts) {
+        const arr = [];
+        const tw = document.createTreeWalker(task.root, NodeFilter.SHOW_TEXT, null);
+        while (tw.nextNode()) { arr.push(tw.currentNode); }
+        task.texts = arr;
+      }
+      while (task.ti < task.texts.length) {
+        const node = task.texts[task.ti++];
+        if (node.isConnected) { doText(node); }
+        if ((task.ti & 127) === 0 && performance.now() - t0 > budgetMs) { task.remaining = true; return; }
+      }
+      task.done = true;
+    }
+  }
+  function scheduleScanQueue() {
+    if (scanTimer !== null) { return; }
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
+      const task = scanQueue.shift();
+      if (!task) { return; }
+      try { runScanTask(task, 80); } catch (e) { task.done = true; }
+      if (!task.done) { scanQueue.unshift(task); }
+      if (scanQueue.length) { scheduleScanQueue(); }
+    }, 30);
+  }
+  function startScanTask(task, budgetMs) {
+    try { runScanTask(task, budgetMs); } catch (e) { task.done = true; }
+    if (!task.done) { scanQueue.push(task); scheduleScanQueue(); }
+  }
   function scan(root, budgetMs) {
     if (!root) { return; }
     if (root.nodeType === 3) { doText(root); return; }
     if (root.nodeType !== 1) { return; }
-    const t0 = performance.now();
     const limit = budgetMs || 180;
     doAttrs(root);
-    const els = root.querySelectorAll("*");
-    for (let i = 0; i < els.length; i++) {
-      doAttrs(els[i]);
-      if ((i & 63) === 0 && performance.now() - t0 > limit) { return; }
-    }
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-    let n = 0;
-    while (tw.nextNode()) {
-      doText(tw.currentNode);
-      if ((++n & 127) === 0 && performance.now() - t0 > limit) { return; }
-    }
+    const task = { root: root, els: root.querySelectorAll("*"), ai: 0, phase: "attrs", texts: null, ti: 0, attrsOnly: false, done: false, remaining: false };
+    startScanTask(task, limit);
+  }
+  function scanAttrs(root, budgetMs) {
+    if (!root || root.nodeType !== 1) { return; }
+    doAttrs(root);
+    const task = { root: root, els: root.querySelectorAll("*"), ai: 0, phase: "attrs", texts: null, ti: 0, attrsOnly: true, done: false, remaining: false };
+    startScanTask(task, budgetMs || 120);
   }
 
   function startZh() {
@@ -520,6 +563,7 @@
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
       if (m.type === "characterData") { doText(m.target); continue; }
+      if (m.type === "attributes") { doAttrs(m.target); continue; }
       const added = m.addedNodes;
       for (let j = 0; j < added.length; j++) {
         const n = added[j];
@@ -529,19 +573,19 @@
     }
     if (pendingRoots.size) { scheduleFlush(); }
   });
-  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 
-  // 兜底重扫：只在页面不大且可见时做全量；长会话页面靠 MutationObserver 增量处理
+  // 兜底重扫：属性与标题始终刷新；文本全量扫描只在页面不大时做，长会话页面靠 MutationObserver 增量处理
   setInterval(() => {
     try {
       if (document.visibilityState !== "visible") { return; }
-      if (document.getElementsByTagName("*").length > 15000) { return; }
-      scan(document.body, 180);
-    } catch (e) {}
-    try {
       const t = document.title;
       const nt = t ? tr(t) : null;
       if (nt) { document.title = nt; }
+    } catch (e) {}
+    try {
+      if (document.getElementsByTagName("*").length > 15000) { scanAttrs(document.body, 120); }
+      else { scan(document.body, 180); }
     } catch (e) {}
   }, 5000);
   window.__capyZh = true;
@@ -550,12 +594,25 @@
 
   // 等界面真正渲染完再动手：应用启动阶段改 DOM 会干扰 hydration，长会话会一直停在“加载中”
   const startedAt = Date.now();
+  function sampleText(limit) {
+    const b = document.body;
+    if (!b) { return ""; }
+    let out = "";
+    const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, null);
+    while (out.length < limit && tw.nextNode()) {
+      const node = tw.currentNode;
+      const p = node.parentElement;
+      if (p && SKIP_TAGS[p.tagName]) { continue; }
+      out += node.nodeValue || "";
+    }
+    return out;
+  }
   function waitReady() {
     let ok = false;
     try {
-      const b = document.body;
-      const txt = b ? (b.innerText || "") : "";
-      const loading = /(Loading|加载中)/i.test(txt) || /loading conversation/i.test(txt);
+      const txt = sampleText(600);
+      let loading = !!document.querySelector('[role="progressbar"], [aria-busy="true"], [class*="spinner"], [class*="loader"]');
+      if (!loading && txt.length < 600 && /(Loading|加载中)/i.test(txt)) { loading = true; }
       if (document.readyState === "complete" && !loading) {
         if (txt.trim().length >= 300) { ok = true; }
         else if (txt.trim().length >= 40 && Date.now() - startedAt > 3000) { ok = true; }

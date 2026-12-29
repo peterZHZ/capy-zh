@@ -10,6 +10,11 @@
 - 修：动态变化的 `title` / `aria-label` / `placeholder` / `alt` 会按新原文重新翻译；应用写入的真实中文不再被旧译文回滚。
 - 修：注入失败时清掉 `__capyZhBoot` 占位并允许重试，只有成功启动后才置 `__capyZh`。
 - 修：`Settle`、`Settle thread`、`Settle or un-settle` 统一译作「归档」「归档会话」「归档 / 取消归档」，与 `Archive` 一致。
+- 修：逐词兜底不再输出半英半中或语序错误的译文，补齐 `Turn on / Turn off / Unable to / Read only` 等模板与词条；`WORD` 的 `link / release / turn / memory / everyone / total` 高风险译法已修正，重复键已合并。
+- 修：日期模板校验月份，不再输出 `undefined`；日期时间改为「上午 / 下午」格式；模板捕获组统一翻译，`Share link`、`Invite link` 等已有整句词条。
+- 修：长页面扫描改为可续扫队列，5 秒兜底始终刷新标题与属性，并监听 `title` / `aria-label` / `placeholder` / `alt` 属性变化；`doAttrs` 尊重跳过规则，原文记忆改用 `WeakMap`。
+- 修：注入器 `Send-Cdp` 复用同一次 `ReceiveAsync` 并检查发送结果；连接与注入失败分开计数、记录异常详情和日志轮转；支持多窗口页面；启动器检查端口占用进程、关闭 Capy 前询问并优先正常退出、按脚本路径与端口识别已有注入器。
+- 词典 1337 → 1399 条：统一 Token/令牌、抵扣金、零数据留存、自动充值、置顶、Capy 云盘等术语；修正 `Created project / Created organization` 等误译；补 `Saving / Discard changes / Save changes / Unsaved changes / Copied to clipboard / Failed to load / Delete forever` 等高频词条；移除硬编码个人账号 `peterZHZ` 的键并改用模板。
 
 ## 0.1.4 — 2026-12-28
 

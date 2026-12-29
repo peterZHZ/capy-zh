@@ -21,10 +21,22 @@ function Find-CapyExe {
   return $null
 }
 
+function Get-PortOwnerPid {
+  try {
+    $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($conn) { return [int]$conn.OwningProcess }
+  } catch {}
+  try {
+    $line = netstat -ano | Select-String -Pattern ("^\s*TCP\s+\S+:" + $Port + "\s+\S+\s+LISTENING\s+(\d+)") | Select-Object -First 1
+    if ($line -and $line.Matches.Count -gt 0) { return [int]$line.Matches[0].Groups[1].Value }
+  } catch {}
+  return 0
+}
+
 function Test-Cdp {
   try {
-    $r = Invoke-RestMethod -Uri ("http://127.0.0.1:" + $Port + "/json/version") -TimeoutSec 2
-    return [bool]$r.Browser
+    $list = Invoke-RestMethod -Uri ("http://127.0.0.1:" + $Port + "/json/list") -TimeoutSec 2
+    return [bool]($list | Where-Object { $_.type -eq "page" -and $_.url -like "capy://app*" } | Select-Object -First 1)
   } catch { return $false }
 }
 
@@ -34,14 +46,43 @@ if (-not $exe) {
   exit 1
 }
 
+# 端口被其他程序占用时不要强行启动，也不要去杀无关进程
+$ownerPid = Get-PortOwnerPid
+if ($ownerPid -gt 0) {
+  $owner = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue
+  if (-not $owner -or $owner.ProcessName -ne "Capy") {
+    $name = if ($owner) { $owner.ProcessName } else { "未知进程" }
+    Show-Tip ("端口 " + $Port + " 已被其他程序占用（" + $name + "）。`n`n请关闭该程序，或用 -Port 指定其他端口后重试。")
+    exit 1
+  }
+}
+
 # 1) 需要一个带调试端口的 Capy 实例。带调试参数启动在已有实例时无效，因此先关闭再启动
 if (-not (Test-Cdp)) {
   $running = Get-Process Capy -ErrorAction SilentlyContinue
   if ($running) {
-    $running | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 2
+    $answer = [System.Windows.Forms.DialogResult]::Yes
+    try {
+      $answer = [System.Windows.Forms.MessageBox]::Show(
+        "需要重启已运行的 Capy 才能启用调试端口（未保存的内容请先保存）。`n`n现在重启？",
+        "Capy 汉化",
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Question
+      )
+    } catch {}
+    if ($answer.ToString() -ne "Yes") {
+      Show-Tip "已取消：需要带调试端口启动 Capy 才能汉化。"
+      exit 1
+    }
+    $running | ForEach-Object { try { $_.CloseMainWindow() | Out-Null } catch {} }
+    for ($i = 0; $i -lt 15; $i++) {
+      Start-Sleep -Milliseconds 300
+      if (-not (Get-Process Capy -ErrorAction SilentlyContinue)) { break }
+    }
+    $still = Get-Process Capy -ErrorAction SilentlyContinue
+    if ($still) { $still | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
   }
-  Start-Process -FilePath $exe -ArgumentList ("--remote-debugging-port=" + $Port)
+  Start-Process -FilePath $exe -ArgumentList ("--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1")
   for ($i = 0; $i -lt 60; $i++) {
     Start-Sleep -Milliseconds 500
     if (Test-Cdp) { break }
@@ -49,10 +90,11 @@ if (-not (Test-Cdp)) {
   if (-not (Test-Cdp)) { Show-Tip "Capy 启动后调试端口没有就绪，请重试一次。"; exit 1 }
 }
 
-# 2) 拉起注入器（隐藏窗口；已在跑就不重复启动）
+# 2) 拉起注入器（隐藏窗口；同一脚本路径与端口已在跑就不重复启动）
 $injector = Join-Path $here "injector.ps1"
+$injectorPattern = [Regex]::Escape($injector) + '.*-Port\s+' + $Port + '(\s|$)'
 $already = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -and $_.CommandLine -like "*injector.ps1*" }
+  Where-Object { $_.CommandLine -and $_.CommandLine -match $injectorPattern }
 if (-not $already) {
   $argLine = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $injector + '" -Port ' + $Port
   Start-Process -FilePath "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" `
