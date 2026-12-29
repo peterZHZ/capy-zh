@@ -82,12 +82,47 @@ if (-not (Test-Cdp)) {
     $still = Get-Process Capy -ErrorAction SilentlyContinue
     if ($still) { $still | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
   }
-  # 通过 WMI 启动 Capy：不继承启动器控制台，避免日志弹出/占住可见控制台窗口
+  # 用 CreateProcess(CREATE_NO_WINDOW) 启动 Capy：不继承启动器控制台，也不受 Windows Terminal 影响
   $capyArgs = "--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1"
   $launched = $false
   try {
-    $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ('"' + $exe + '" ' + $capyArgs) }
-    $launched = ($res.ReturnValue -eq 0)
+    if (-not ("CapyZhSpawner" -as [type])) {
+      Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class CapyZhSpawner {
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct STARTUPINFO {
+    public int cb; public string lpReserved; public string lpDesktop; public string lpTitle;
+    public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+    public short wShowWindow, cbReserved2; public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+  }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct SECURITY_ATTRIBUTES { public int nLength; public IntPtr lpSecurityDescriptor; public bool bInheritHandle; }
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+  public static extern IntPtr CreateFile(string name, uint access, uint share, ref SECURITY_ATTRIBUTES sa, uint disp, uint flags, IntPtr template);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+  public static extern bool CreateProcess(string app, string cmd, IntPtr pa, IntPtr ta, bool inherit, uint flags, IntPtr env, string cwd, ref STARTUPINFO si, out PROCESS_INFORMATION pi);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+  public static bool Start(string exe, string args, string outLog, string errLog) {
+    var sa = new SECURITY_ATTRIBUTES(); sa.nLength = Marshal.SizeOf(sa); sa.bInheritHandle = true;
+    IntPtr hOut = CreateFile(outLog, 0x40000000, 7, ref sa, 2, 0x80, IntPtr.Zero);
+    IntPtr hErr = CreateFile(errLog, 0x40000000, 7, ref sa, 2, 0x80, IntPtr.Zero);
+    if (hOut == new IntPtr(-1) || hErr == new IntPtr(-1)) return false;
+    var si = new STARTUPINFO(); si.cb = Marshal.SizeOf(si);
+    si.dwFlags = 0x100; si.hStdOutput = hOut; si.hStdError = hErr;
+    PROCESS_INFORMATION pi;
+    bool ok = CreateProcess(exe, "\"" + exe + "\" " + args, IntPtr.Zero, IntPtr.Zero, true, 0x08000000, IntPtr.Zero, null, ref si, out pi);
+    if (ok) { CloseHandle(pi.hProcess); CloseHandle(pi.hThread); }
+    CloseHandle(hOut); CloseHandle(hErr);
+    return ok;
+  }
+}
+"@
+    }
+    $launched = [CapyZhSpawner]::Start($exe, $capyArgs, (Join-Path $here "capy.log"), (Join-Path $here "capy-error.log"))
   } catch {}
   if (-not $launched) {
     Start-Process -FilePath $exe -ArgumentList $capyArgs `
