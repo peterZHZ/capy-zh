@@ -15,6 +15,7 @@
 - 修：长页面扫描改为可续扫队列，5 秒兜底始终刷新标题与属性，并监听 `title` / `aria-label` / `placeholder` / `alt` 属性变化；`doAttrs` 尊重跳过规则，原文记忆改用 `WeakMap`。
 - 修：注入器 `Send-Cdp` 复用同一次 `ReceiveAsync` 并检查发送结果；连接与注入失败分开计数、记录异常详情和日志轮转；支持多窗口页面；启动器检查端口占用进程、关闭 Capy 前询问并优先正常退出、按脚本路径与端口识别已有注入器。
 - 词典 1337 → 1399 条：统一 Token/令牌、抵扣金、零数据留存、自动充值、置顶、Capy 云盘等术语；修正 `Created project / Created organization` 等误译；补 `Saving / Discard changes / Save changes / Unsaved changes / Copied to clipboard / Failed to load / Delete forever` 等高频词条；移除硬编码个人账号 `peterZHZ` 的键并改用模板。
+- 补：配对设备弹窗与「设置 → 设备」整页漏翻文案，词典 1399 → 1512 条（`Approve a machine asking to join Capy`、`Pairing code`、`Pairing help`、`Agent access`、`Worktree folder`、`Default folder`、`Danger` 等），并新增「This {设备} … / What this {PC} shares / Where Capy creates a worktree…」等模板。
 
 ## 0.1.4 — 2026-12-28
 
