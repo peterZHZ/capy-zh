@@ -18,6 +18,7 @@
 - 补：配对设备弹窗与「设置 → 设备」整页漏翻文案，词典 1399 → 1512 条（`Approve a machine asking to join Capy`、`Pairing code`、`Pairing help`、`Agent access`、`Worktree folder`、`Default folder`、`Danger` 等），并新增「This {设备} … / What this {PC} shares / Where Capy creates a worktree…」等模板。
 - 补：桌面应用「在登录」页托盘选项与设置各页覆盖补漏，词典 1512 → 1790 条（`Open a window, or start hidden in the system tray`、`Stay in system tray`、`Stay in menu bar` 以及账单、用量、模型、集成、快捷键等页剩余文案），另补编辑器描述模板。
 - 补：设备权限弹窗与等待/重连状态文案，词典 1790 → 1833 条（`Capy wants to use {设备}`、`Capy retries this once you allow`、`Covers crew threads that start later too`、`All your threads on {设备}` 等），并新增 `{名字} and its crew, then asks again`、`Waiting on {设备} to reconnect` 等模板。
+- 补：设备详情页字段与状态文案，词典 1833 → 1851 条（`Paired`、`Keep awake while agents are running`、`Type`、`Chip`、`Queued since {时间}`、`Message {名字}`、`Waiting on installing … via winget` 等），并补齐同页 `What this PC shares`、`Where this PC clones…`、`Where Capy creates a worktree…`、`Stops this PC…` 的整句词条。
 
 ## 0.1.4 — 2026-12-28
 
