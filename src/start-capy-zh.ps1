@@ -54,8 +54,9 @@ $injector = Join-Path $here "injector.ps1"
 $already = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
   Where-Object { $_.CommandLine -and $_.CommandLine -like "*injector.ps1*" }
 if (-not $already) {
+  $argLine = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $injector + '" -Port ' + $Port
   Start-Process -FilePath "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" `
-    -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", $injector, "-Port", $Port) `
+    -ArgumentList $argLine `
     -WindowStyle Hidden
 }
 

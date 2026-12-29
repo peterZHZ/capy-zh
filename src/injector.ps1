@@ -9,6 +9,12 @@ function Log($m) { try { Add-Content -LiteralPath $logFile -Value ("[" + (Get-Da
 
 $dictPath = Join-Path $here "dict.json"
 $tplPath = Join-Path $here "inject.js"
+foreach ($p in @($dictPath, $tplPath)) {
+  if (-not (Test-Path -LiteralPath $p)) {
+    Log ("缺少文件: " + $p)
+    exit 1
+  }
+}
 $dictRaw = Get-Content -LiteralPath $dictPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $dictJson = $dictRaw | ConvertTo-Json -Depth 4 -Compress
 $payload = (Get-Content -LiteralPath $tplPath -Raw -Encoding UTF8).Replace("__DICT__", $dictJson)
@@ -61,14 +67,15 @@ while ($true) {
       Log ("已连接页面: " + $target.url)
       $failCount = 0
     }
-    $chk = Send-Cdp $ws 1 "Runtime.evaluate" @{ expression = "!!(window.__capyZh || window.__capyZhBoot)"; returnByValue = $true }
+    $chk = Send-Cdp $ws 1 "Runtime.evaluate" @{ expression = "!!window.__capyZh"; returnByValue = $true }
     $installed = $false
     if ($chk -and $chk.result -and $chk.result.result) { $installed = [bool]$chk.result.result.value }
     if (-not $installed) {
       $r = Send-Cdp $ws 2 "Runtime.evaluate" @{ expression = $payload; returnByValue = $true; awaitPromise = $false }
-      $ok = $false
-      if ($r -and $r.result -and $r.result.result) { $ok = ($r.result.result.value -eq "installed" -or $r.result.result.value -eq "skip") }
-      Log ("注入" + $(if ($ok) { "成功" } else { "失败: " + ($r | ConvertTo-Json -Depth 6 -Compress) }))
+      $val = $null
+      if ($r -and $r.result -and $r.result.result) { $val = $r.result.result.value }
+      if ($val -eq "installed") { Log "注入成功" }
+      elseif ($val -ne "skip") { Log ("注入失败: " + ($r | ConvertTo-Json -Depth 6 -Compress)) }
     }
     Start-Sleep -Milliseconds 2000
   } catch {
