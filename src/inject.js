@@ -117,6 +117,8 @@
     [/^Open the Capy desktop app on (.+) to reconnect$/, m => "在 " + m[1] + " 上打开 Capy 桌面应用以重新连接"],
     [/^(.+) needs to reconnect$/, m => m[1] + " 需要重新连接"],
     [/^Queued since (.+)$/, m => "自 " + (lookup(m[1]) || m[1]) + " 起排队"],
+    [/^Prefixes thread numbers, like (.+)$/, m => "为会话编号加前缀，例如 " + m[1]],
+    [/^Could not inspect this folder with git rev-parse: (.+)$/, m => "无法用 git rev-parse 检查此文件夹：" + (lookup(m[1]) || m[1])],
     [/^Waiting on installing (.+) via winget$/, m => "正在通过 winget 安装 " + m[1]],
     [/^Waiting on installing (.+)$/, m => "正在安装 " + m[1]],
     [/^Message (.+)$/, m => "给 " + m[1] + " 发消息"],

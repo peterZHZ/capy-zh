@@ -1849,5 +1849,9 @@
   "Waiting on installing Python and VS Code user-scope via winget": "正在通过 winget 安装 Python 和 VS Code 用户级版本",
   "Last connected": "最后连接",
   "Computer use": "电脑操作",
-  "Clone new projects into": "克隆新项目到"
+  "Clone new projects into": "克隆新项目到",
+  "Not on this PC": "不在这台电脑上",
+  "Locate": "定位",
+  "Prefixes thread numbers, like GHOB-12": "为会话编号加前缀，例如 GHOB-12",
+  "Git rejected the folder ownership, check its ownership and Git safe.directory configuration": "Git 拒绝了该文件夹的所有权，请检查其所有权与 Git safe.directory 配置"
 }
