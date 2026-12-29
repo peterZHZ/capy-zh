@@ -3,6 +3,9 @@
   // 必须用 __capyZhBoot 提前占坑，否则会被反复注入、把启动过程拖死
   if (window.__capyZh || window.__capyZhBoot) { return "skip"; }
   window.__capyZhBoot = true;
+  function clearBoot() {
+    try { delete window.__capyZhBoot; } catch (e) { window.__capyZhBoot = false; }
+  }
   const D = __DICT__;
   const has = k => Object.prototype.hasOwnProperty.call(D, k);
   const CJK = /[\u4e00-\u9fff]/;
@@ -46,6 +49,9 @@
     [/^Not enough credits for a cloud machine\.?$/, m => "云机器额度不足"],
     [/^Can ?not move to the cloud\.?$/, m => "无法移动到云端"],
     [/^Can'?t move to the cloud\.?$/, m => "无法移动到云端"],
+    [/^(?:Can ?not|Cannot|Can['’]?t|Couldn['’]?t|Could not)$/i, m => "无法"],
+    [/^(?:Can ?not|Cannot|Can['’]?t) (.+)$/i, m => { const r = lookup(m[1]) || wordFallback(m[1]); return r && r !== m[1] ? "无法" + r : null; }],
+    [/^(?:Could ?not|Couldn['’]?t) (.+)$/i, m => { const r = lookup(m[1]) || wordFallback(m[1]); return r && r !== m[1] ? "无法" + r : null; }],
     [/^(\d+)% cache hits?$/, m => "缓存命中 " + m[1] + "%"],
     [/^Compact (at|in)$/, m => "压缩阈值"],
     [/^Default is ([\d,]+), up to ([\d,]+) tokens?$/, m => "默认 " + m[1] + "，最高 " + m[2] + " 个令牌"],
@@ -188,7 +194,7 @@
     "must": "必须", "should": "应", "can": "可以", "cannot": "无法", "could": "可以", "will": "将",
     "would": "将", "does": "会", "did": "已", "has": "有", "have": "有", "had": "有",
     "is": "是", "are": "是", "was": "是", "were": "是", "be": "为", "been": "已",
-    "not": "不", "no": "无", "never": "从不", "always": "始终", "only": "仅", "also": "也",
+    "always": "始终", "only": "仅", "also": "也",
     "again": "再次", "already": "已经", "still": "仍", "just": "刚刚", "now": "现在", "soon": "即将",
     "later": "稍后", "before": "之前", "after": "之后", "when": "当", "while": "在……时",
     "if": "如果", "then": "然后", "else": "否则", "because": "因为", "so": "因此", "but": "但",
@@ -211,7 +217,7 @@
   Object.assign(WORD, {
     "access": "访问", "listed": "列入的", "acts": "处理", "leave": "离开", "left": "剩余",
     "unread": "未读", "mute": "静音", "muted": "已静音", "unmute": "取消静音", "fork": "派生",
-    "forks": "派生", "settle": "结算", "settled": "已结算", "archive": "归档", "archived": "已归档",
+    "forks": "派生", "settle": "归档", "settled": "已归档", "archive": "归档", "archived": "已归档",
     "unarchive": "取消归档", "pin": "置顶", "pinned": "已置顶", "tags": "标签", "tag": "标签",
     "promote": "升级", "regenerate": "重新生成", "automate": "自动化", "automation": "自动化",
     "automations": "自动化", "unsubscribe": "取消订阅", "subscribe": "订阅", "subscribed": "已订阅",
@@ -255,9 +261,11 @@
   };
   const WORD_KEYS = Object.keys(WORD).sort((a, b) => b.length - a.length);
   const BAD_CHARS = /[{};=<>|\\]/;
+  const NEGATIVE = /\b(?:not|no|never|cannot|can['’]t|couldn['’]t|wouldn['’]t|shouldn['’]t|won['’]t|don['’]t|doesn['’]t|didn['’]t|isn['’]t|aren['’]t|wasn['’]t|weren['’]t|haven['’]t|hasn['’]t|hadn['’]t|none|nothing|nobody|without|unable)\b/i;
 
   function wordFallback(t) {
     if (t.length > 220) { return null; }
+    if (NEGATIVE.test(t)) { return null; }
     if (BAD_CHARS.test(t)) { return null; }
     if (/@|:\/\/|_/.test(t)) { return null; }
     if (/\b(function|const|let|var|return|import|export|async|await)\b/.test(t)) { return null; }
@@ -392,7 +400,14 @@
       if (cur && !CJK.test(cur)) { window.__zhOrig.set(node, cur); }
       return cur;
     }
-    if (cur !== base && !CJK.test(cur)) { window.__zhOrig.set(node, cur); return cur; }
+    if (cur === base) { return base; }
+    if (node.__zhLast !== undefined && cur === node.__zhLast) { return base; }
+    if (cur && !CJK.test(cur)) { window.__zhOrig.set(node, cur); return cur; }
+    if (cur && CJK.test(cur)) {
+      window.__zhOrig.delete(node);
+      node.__zhLast = cur;
+      return cur;
+    }
     return base;
   }
 
@@ -411,18 +426,29 @@
   const ATTRS = ["title", "aria-label", "placeholder", "alt"];
   function doAttrs(el) {
     if (!el.getAttribute) { return; }
+    if (!el.__zhOrig) { el.__zhOrig = {}; }
+    if (!el.__zhLastAttr) { el.__zhLastAttr = {}; }
     for (let i = 0; i < ATTRS.length; i++) {
       const a = ATTRS[i];
       const v = el.getAttribute(a);
       if (!v) { continue; }
-      if (!el.__zhOrig) { el.__zhOrig = {}; }
       let base = el.__zhOrig[a];
+      const last = el.__zhLastAttr[a];
       if (base === undefined) {
         if (!CJK.test(v)) { el.__zhOrig[a] = v; base = v; }
         else { continue; }
+      } else if (v !== base) {
+        if (last !== undefined && v === last) {
+          // 仍是我们上次写入的译文，继续用原英文作为翻译依据
+        } else if (!CJK.test(v)) {
+          el.__zhOrig[a] = v; base = v;
+        } else {
+          delete el.__zhOrig[a]; delete el.__zhLastAttr[a]; continue;
+        }
       }
       const nv = tr(base);
-      if (nv !== null && nv !== v) { el.setAttribute(a, nv); }
+      if (nv !== null && nv !== v) { el.setAttribute(a, nv); el.__zhLastAttr[a] = nv; }
+      else if (nv === null) { delete el.__zhLastAttr[a]; }
     }
   }
 
@@ -448,7 +474,6 @@
   }
 
   function startZh() {
-  window.__capyZh = true;
   try { scan(document.body, 250); } catch (e) {}
   try {
     const t = document.title;
@@ -504,6 +529,8 @@
       if (nt) { document.title = nt; }
     } catch (e) {}
   }, 5000);
+  window.__capyZh = true;
+  clearBoot();
   }
 
   // 等界面真正渲染完再动手：应用启动阶段改 DOM 会干扰 hydration，长会话会一直停在“加载中”
@@ -520,12 +547,19 @@
       }
     } catch (e) { ok = false; }
     if (ok || Date.now() - startedAt > 30000) {
-      try { startZh(); } catch (e) {}
+      try { startZh(); } catch (e) {
+        clearBoot();
+        try { console.error("[capy-zh] 注入失败", e); } catch (_) {}
+      }
       return;
     }
     setTimeout(waitReady, 400);
   }
-  waitReady();
+  try { waitReady(); } catch (e) {
+    clearBoot();
+    try { console.error("[capy-zh] 注入启动失败", e); } catch (_) {}
+    return "error";
+  }
 
   return "installed";
 })()
