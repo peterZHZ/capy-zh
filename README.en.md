@@ -4,38 +4,123 @@
 
 It does **not** modify, repack, or replace any file inside the Capy installation. A small PowerShell injector attaches to the running app over the Chrome DevTools Protocol and translates the UI at runtime, using a curated dictionary of 1302 entries.
 
-- Covers settings, projects, threads, context menus, dialogs, context panel
-- Survives Capy updates in most cases — just relaunch from the shortcut
-- No admin rights, no background service, no registry changes
+- 1302 dictionary entries covering settings, projects, threads, context menus, dialogs, the context panel, and the usage panel
+- One-command install; after that, launch from the desktop shortcut as usual
+- After a Capy update, relaunching from the shortcut usually restores localization — no reinstall needed
 
 ## Requirements
 
 - Windows 10 / 11
 - Capy desktop app installed (default: `%LOCALAPPDATA%\Programs\Capy`)
-- Windows PowerShell 5.1+ (built in)
+- Windows PowerShell 5.1+ (built in, nothing else to install)
+- No admin rights
 
 ## Install
 
+1. Download this repository (`Code` → `Download ZIP`, or `git clone https://github.com/peterzhz/capy-zh.git`) and extract it anywhere. **Avoid spaces in the path.**
+2. Open PowerShell in that directory:
+   - Windows 11: type `powershell` in the File Explorer address bar and press Enter, or open Windows Terminal and `cd` into the directory
+   - Windows 10: Shift+right-click in the directory → `Open PowerShell window here`
+3. Run:
+
 ```powershell
-git clone <this repo>
-cd capy-zh
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Then launch **Capy 汉化版** from the desktop.
+4. A **Capy 汉化版** shortcut appears on the desktop. Launch it from then on.
+
+> The installer only creates a desktop shortcut. It does not touch the registry or system settings and installs no service.
+
+## Usage
+
+- Double-click the **Capy 汉化版** shortcut → starts Capy with the injector attached
+- An already running Capy is closed and reopened once (it must start with the debugging port; the flag is ignored when an instance is already running — an Electron limitation)
+- The injector exits automatically when Capy closes
+
+Manual start (without the shortcut):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1
+```
 
 ## How it works
 
-1. Launch Capy with `--remote-debugging-port=9333`
-2. `src/injector.ps1` connects over CDP
-3. `src/inject.js` (with `src/dict.json` inlined) is evaluated in the page:
-   - exact-string dictionary → regex templates → word-level fallback
-   - `MutationObserver` plus a 4-second full rescan
-   - translates text nodes and `title` / `aria-label` / `placeholder` / `alt`
-   - skips monospace regions, so code and identifiers are never touched
+1. Starts Capy with `--remote-debugging-port=9333`
+2. `src/injector.ps1` connects to the page over the Chrome DevTools Protocol
+3. Inlines `src/dict.json` into `src/inject.js` and evaluates it in the page:
+   - exact-string dictionary → regex templates (dates, durations, `3 added lines`, etc.) → word-level fallback
+   - `MutationObserver` watches for new nodes; when the page is visible and has at most 15000 nodes, a full rescan runs every 5 seconds as a fallback (long threads rely on incremental updates only)
+   - also translates `title` / `aria-label` / `placeholder` / `alt`
+   - monospace regions (code, variable names, commands) are **never** translated
+   - remembers each node's original English text so updated dictionaries can retranslate old nodes
+
+Because it only touches the live page, Capy's code signing, auto-update, and installation directory are unaffected.
+
+## File layout
+
+```
+install.ps1              create the desktop shortcut
+src/start-capy-zh.ps1    launcher: start Capy + injector
+src/injector.ps1         injector: CDP connection, injection, keep-alive
+src/inject.js            injection template (__DICT__ placeholder)
+src/dict.json            dictionary, English source → Chinese
+tools/check-dict.js      dictionary and script-reference self-check
+.github/workflows/check.yml  runs the self-check on push and PR
+```
+
+## Dictionary self-check
+
+```bash
+node tools/check-dict.js
+```
+
+PowerShell reads the dictionary, and **PowerShell's JSON parser is case-insensitive** — having both `Tokens` and `tokens` breaks the whole dictionary and the injector exits. Running the self-check before committing catches this.
+
+The check verifies JSON validity, exact duplicate keys and case-insensitive duplicate keys, empty values, leading/trailing whitespace in keys, the `__DICT__` placeholder and startup re-injection guard in `inject.js`, whether every file referenced by `src/*.ps1` exists in `src/`, whether `*.ps1` files start with a UTF-8 BOM, and whether the log path in both READMEs matches the injector. Any failure exits non-zero. On every push and pull request, `.github/workflows/check.yml` runs it automatically.
+
+## Troubleshooting
+
+**The UI is still in English.**
+Check `src/capy-zh.log` first; it should contain `载入词典 N 条` and `注入成功`. If it says "Capy 已退出", Capy was started some other way — launch it again from the desktop shortcut. The log lives inside the repository directory, is appended on each run, and never rotates; delete it whenever you like.
+
+**Some text is untranslated.**
+Open an issue with a screenshot, the English source text, and the screen where it appears. Matching is exact on the English source, so newly added strings are often not in the dictionary yet.
+
+**Localization stopped after a Capy update.**
+Double-click the desktop shortcut again. Most entries match by source text and are unaffected by version updates.
+
+**Why aren't code, branch names, or paths translated?**
+Those are identifiers or data; translating them makes it hard to match repositories and files. Mistranslated variable names (e.g. `attempt` → "尝试") even mislead reading, so monospace regions are skipped as a whole.
+
+**Port 9333 is already in use.**
+Both `src/start-capy-zh.ps1` and `src/injector.ps1` accept `-Port`; the launcher forwards the port to the injector. The desktop shortcut uses 9333 by default. To change it, right-click the shortcut → Properties and append `-Port 9334` to the end of `Target`, or run manually:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1 -Port 9334
+```
+
+**Antivirus flags the scripts.**
+They do three things only: start a process, connect to the local WebSocket on port 9333, and evaluate JS in the Capy page. Nothing is downloaded and no system settings are changed. You can read all of it — plain text PowerShell.
+
+## Known limitations
+
+- Only supports the Capy **desktop** app (Electron); the web version is better served by a browser extension
+- New strings added in later Capy versions appear in English until the dictionary is updated
+- Chinese only affects UI labels; model output, thread content, and your files are untouched
 
 ## Disclaimer
 
-Unofficial community project, not affiliated with Capy or Scrapybara, Inc. It does not modify, repack, or bypass anything in the original software. UI strings belong to their respective owners. For personal localization use only.
+Unofficial community localization, not affiliated with Capy / Scrapybara, Inc. in any way.
 
-Licensed under MIT (project code only) — see [LICENSE](LICENSE).
+- Does not modify, repack, crack, or bypass any Capy file, license, or billing mechanism
+- English source strings in `dict.json` come from the app's own UI and are used only for localization; Capy and its UI text remain the property of Scrapybara, Inc.
+- For personal study and localization convenience only. Any issues arising from use are the user's own responsibility
+- If the copyright holder objects, this project will stop distributing immediately
+
+## License
+
+MIT (project code only) — see [LICENSE](LICENSE); UI string copyright notice in [THIRD-PARTY-NOTICE.md](THIRD-PARTY-NOTICE.md).
+
+## Contributing
+
+Dictionary additions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -6,10 +6,6 @@
 - 一键启动，装完从桌面图标进就和平时一样用
 - Capy 更新后一般是重新双击一次图标即可恢复，不需要重新装
 
-![设置页](screenshots/settings-general.png)
-![项目页](screenshots/projects.png)
-![分享弹窗](screenshots/share-dialog.png)
-
 ## 环境要求
 
 - Windows 10 / 11
@@ -19,8 +15,10 @@
 
 ## 安装
 
-1. 下载本仓库（`Code` → `Download ZIP`，或 `git clone`），解压到任意目录，**路径里尽量不要带空格**
-2. 在该目录空白处按住 `Shift` 右键 → `在此处打开 PowerShell 窗口`
+1. 下载本仓库（`Code` → `Download ZIP`，或 `git clone https://github.com/peterzhz/capy-zh.git`），解压到任意目录，**路径里尽量不要带空格**
+2. 在该目录打开 PowerShell：
+   - Windows 11：在资源管理器地址栏输入 `powershell` 回车；或打开「终端」后 `cd` 到该目录
+   - Windows 10：在该目录空白处按住 `Shift` 右键 → `在此处打开 PowerShell 窗口`
 3. 运行：
 
 ```powershell
@@ -49,7 +47,7 @@ powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1
 2. `src/injector.ps1` 通过 Chrome DevTools Protocol 连上页面
 3. 把 `src/dict.json` 塞进 `src/inject.js`，在页面里执行：
    - 文本节点整句匹配 → 模板规则（日期、时长、`3 行新增` 这类）→ 逐词兜底
-   - `MutationObserver` 监听新增节点，4 秒兜底全量重扫
+   - `MutationObserver` 监听新增节点；页面可见且节点数不超过 15000 时每 5 秒兜底全量重扫（长会话页面只靠增量处理）
    - `title` / `aria-label` / `placeholder` / `alt` 一起翻
    - 等宽字体区域（代码、变量名、命令）**一律不翻**
    - 记住每个节点的英文原文，词典更新后能重译旧节点
@@ -64,7 +62,8 @@ src/start-capy-zh.ps1    启动器：拉起 Capy + 注入器
 src/injector.ps1         注入器：CDP 连接、注入、保活
 src/inject.js            注入模板（__DICT__ 占位）
 src/dict.json            词典，英文原文 → 中文
-tools/check-dict.js      词典自检（重复键、空值、条数）
+tools/check-dict.js      词典与脚本引用自检
+.github/workflows/check.yml  推送与 PR 时自动运行自检
 ```
 
 ## 词典自检
@@ -75,10 +74,12 @@ node tools/check-dict.js
 
 词典由 PowerShell 读取，而 **PowerShell 的 JSON 解析不区分大小写**——`Tokens` 和 `tokens` 同时存在会让整个词典读不进去、注入器直接退出。提交前跑一次自检可以避免这个问题。
 
+自检会检查 JSON 合法性、精确重复键与大小写重复键、空值、键首尾空白、`inject.js` 的 `__DICT__` 占位符与启动期防重复注入守卫、`src/*.ps1` 引用到的文件是否都在 `src/` 里、`*.ps1` 是否带 UTF-8 BOM。任意一项失败退出码非零。向 GitHub 推送或提 PR 时，`.github/workflows/check.yml` 也会自动跑一遍，另外检查中英文 README 提到的日志路径与注入器一致。
+
 ## 常见问题
 
 **界面还是英文？**
-先看 `src/capy-zh.log`，正常应该有 `载入词典 N 条` 和 `注入成功`。如果写着"Capy 已退出"，说明从别的方式启动了 Capy，改从桌面图标启动一次。
+先看 `src/capy-zh.log`，正常应该有 `载入词典 N 条` 和 `注入成功`。如果写着"Capy 已退出"，说明从别的方式启动了 Capy，改从桌面图标启动一次。日志写在仓库目录里、每次启动追加，不会自动轮转，排查完可以直接删掉。
 
 **某个地方没翻译？**
 截图发 issue（附原文和所在页面）。词典是按英文原文精确匹配的，新版本新增的句子通常还没收录。
@@ -90,7 +91,11 @@ node tools/check-dict.js
 这些是程序标识或数据，翻了会让人对不上仓库和文件。变量名翻译错（比如把 `attempt` 译成"尝试"）甚至会误导阅读，所以按等宽字体整体跳过。
 
 **端口 9333 被占用？**
-两个脚本都支持 `-Port` 参数，改成一个空闲端口，两处传同一个值即可。
+`src/start-capy-zh.ps1` 和 `src/injector.ps1` 都支持 `-Port` 参数，启动器会自动把端口转给注入器。桌面快捷方式默认用 9333；要换端口，右键快捷方式 → 属性，在「目标」末尾追加 `-Port 9334`，或手动运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1 -Port 9334
+```
 
 **杀毒软件报警？**
 脚本只做三件事：启动进程、连本地 9333 端口的 WebSocket、在 Capy 页面里执行 JS。没有联网下载、没有改系统设置。不放心可以逐行读，全部是纯文本 PowerShell。
