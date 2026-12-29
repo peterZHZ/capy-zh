@@ -1853,5 +1853,9 @@
   "Not on this PC": "不在这台电脑上",
   "Locate": "定位",
   "Prefixes thread numbers, like GHOB-12": "为会话编号加前缀，例如 GHOB-12",
-  "Git rejected the folder ownership, check its ownership and Git safe.directory configuration": "Git 拒绝了该文件夹的所有权，请检查其所有权与 Git safe.directory 配置"
+  "Git rejected the folder ownership, check its ownership and Git safe.directory configuration": "Git 拒绝了该文件夹的所有权，请检查其所有权与 Git safe.directory 配置",
+  "Move to cloud": "移至云端",
+  "Device offline": "设备离线",
+  "Move to another device": "移至另一台设备",
+  "Move to linked folder": "移至已关联文件夹"
 }
