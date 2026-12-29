@@ -17,6 +17,7 @@
 - 词典 1337 → 1399 条：统一 Token/令牌、抵扣金、零数据留存、自动充值、置顶、Capy 云盘等术语；修正 `Created project / Created organization` 等误译；补 `Saving / Discard changes / Save changes / Unsaved changes / Copied to clipboard / Failed to load / Delete forever` 等高频词条；移除硬编码个人账号 `peterZHZ` 的键并改用模板。
 - 补：配对设备弹窗与「设置 → 设备」整页漏翻文案，词典 1399 → 1512 条（`Approve a machine asking to join Capy`、`Pairing code`、`Pairing help`、`Agent access`、`Worktree folder`、`Default folder`、`Danger` 等），并新增「This {设备} … / What this {PC} shares / Where Capy creates a worktree…」等模板。
 - 补：桌面应用「在登录」页托盘选项与设置各页覆盖补漏，词典 1512 → 1790 条（`Open a window, or start hidden in the system tray`、`Stay in system tray`、`Stay in menu bar` 以及账单、用量、模型、集成、快捷键等页剩余文案），另补编辑器描述模板。
+- 补：设备权限弹窗与等待/重连状态文案，词典 1790 → 1833 条（`Capy wants to use {设备}`、`Capy retries this once you allow`、`Covers crew threads that start later too`、`All your threads on {设备}` 等），并新增 `{名字} and its crew, then asks again`、`Waiting on {设备} to reconnect` 等模板。
 
 ## 0.1.4 — 2026-12-28
 
