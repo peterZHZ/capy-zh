@@ -220,6 +220,45 @@ if (fs.existsSync(injectorPath)) {
   }
 }
 
+// 注入引擎回归：把 inject.js 的匹配代码和词典一起求值，确认模板可编译、词典每条都能命中且不抛异常
+if (!fail) {
+  try {
+    const dictText = raw.replace(/^\uFEFF/, '');
+    const full = fs.readFileSync(tplPath, 'utf8');
+    const s = full.indexOf('const D = __DICT__;');
+    const e = full.indexOf('const SKIP_TAGS');
+    if (s < 0 || e < 0) throw new Error('找不到词典/匹配代码段');
+    const block = full.slice(s, e).replace('const D = __DICT__;', 'const D = ' + dictText + ';');
+    const { tr } = new Function('window', block + '\nreturn { tr };')({});
+    const untranslated = [];
+    for (const k of keys) {
+      let r;
+      try { r = tr(k); } catch (err) { untranslated.push(k + ' (' + err.message + ')'); continue; }
+      if (typeof r !== 'string' || !r.trim()) untranslated.push(k);
+    }
+    if (untranslated.length) err('引擎无法翻译的词典条目：' + untranslated.slice(0, 10).join(' | '));
+    else ok('引擎可加载，词典 ' + keys.length + ' 条均可命中译文');
+
+    const expected = [
+      ['3 added lines', '3 行新增'],
+      ['2 crew threads', '2 个队员会话'],
+      ['Exploring 2 files', '正在浏览 2 个文件'],
+      ['1 dismissed', '1 个已忽略'],
+      ['Jan 5, 2026', '2026年1月5日'],
+    ];
+    const badTpl = [];
+    for (const [input, want] of expected) {
+      let got;
+      try { got = tr(input); } catch (err) { got = 'THROW ' + err.message; }
+      if (got !== want) badTpl.push(JSON.stringify(input) + ' → ' + JSON.stringify(got));
+    }
+    if (badTpl.length) err('模板回归失败：' + badTpl.join(' | '));
+    else ok('模板回归样例通过');
+  } catch (err) {
+    err('注入引擎无法求值：' + err.message);
+  }
+}
+
 console.log('');
 if (fail) {
   console.error('自检未通过：' + fail + ' 个问题');

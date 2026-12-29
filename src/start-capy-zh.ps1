@@ -139,7 +139,7 @@ public static class CapyZhSpawner {
 # 2) 拉起注入器（隐藏窗口；同一脚本路径与端口已在跑就不重复启动）
 $injector = Join-Path $here "injector.ps1"
 $injectorPattern = [Regex]::Escape($injector) + '.*-Port\s+' + $Port + '(\s|$)'
-$already = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
+$already = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
   Where-Object { $_.CommandLine -and $_.CommandLine -match $injectorPattern }
 if (-not $already) {
   $argLine = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $injector + '" -Port ' + $Port
@@ -152,7 +152,8 @@ if (-not $already) {
 Start-Sleep -Milliseconds 800
 $proc = Get-Process Capy -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 if ($proc) {
-  Add-Type @"
+  if (-not ("CapyZhWin" -as [type])) {
+    Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public class CapyZhWin {
@@ -160,6 +161,7 @@ public class CapyZhWin {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
 }
 "@
+  }
   [CapyZhWin]::ShowWindow($proc.MainWindowHandle, 9) | Out-Null
   [CapyZhWin]::SetForegroundWindow($proc.MainWindowHandle) | Out-Null
 }

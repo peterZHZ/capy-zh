@@ -201,7 +201,7 @@
     [/^The free (.+) with ads isn't available in your region, use (.+) paid or pick another model$/, m => "带广告的免费模型 " + m[1] + " 在你所在地区不可用；可改用付费版 " + m[2] + "，或选择其他模型"],
     [/^Reviews run on pull requests (.+) authors when the repository and filters allow$/, m => "当仓库与筛选条件允许时，对 " + m[1] + " 创建的拉取请求执行评审"],
     [/^(.+)['’]s workspace$/, m => sub(m[1]) + " 的工作区"],
-    [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), ([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) \((.+)\), (\d+) touches?$/, m => WD[m[1]] + "，" + MO[m[2]] + m[3] + "日 " + m[4] + "，" + m[6] + " 次操作"],
+    [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), ([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) \((.+)\), (\d+) touches?$/, m => WD[m[1]] + "，" + m[4] + "年" + MO[m[2]] + m[3] + "日（" + m[5] + "），" + m[6] + " 次操作"],
     [/^(\d+)\s*s ago$/, m => m[1] + " 秒前"],
     [/^Folder is outside the reachable folders:?\s*(.*)$/, m => "该文件夹不在可访问范围内：" + (m[1] || "")],
     [/^Show (\d+) deleted$/, m => "显示 " + m[1] + " 个已删除"],
@@ -225,6 +225,7 @@
     [/^(\d+)\s*touches? in (\d+) days$/, m => m[1] + " 次操作 / " + m[2] + " 天"],
     [/^(\d+)\s*touches?$/, m => m[1] + " 次操作"],
     [/^(\d+)% read from cache$/, m => m[1] + "% 来自缓存"],
+    [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/, m => (MO[m[1]] ? m[3] + "年" + MO[m[1]] + m[2] + "日" : null)],
     [/^([A-Z][a-z]{2}) (\d{4})$/, m => (MO[m[1]] ? m[2] + "年" + MO[m[1]] : null)],
     [/^([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] ? MO[m[1]] + m[2] + "日" : null)],
     [/^([A-Z][a-z]{2}) (\d{1,2}) – ([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] && MO[m[3]] ? MO[m[1]] + m[2] + "日 – " + MO[m[3]] + m[4] + "日" : null)],
@@ -433,6 +434,9 @@
     if (NEGATIVE.test(t)) { return null; }
     if (BAD_CHARS.test(t)) { return null; }
     if (/@|:\/\/|_/.test(t)) { return null; }
+    // 连字符标识或路径（如 my-project、/tmp、a/b）是名字/数据，不逐词翻译
+    if (/[A-Za-z0-9]-[A-Za-z0-9]/.test(t)) { return null; }
+    if (t.indexOf("/") >= 0) { return null; }
     if (/\b(function|const|let|var|return|import|export|async|await)\b/.test(t)) { return null; }
     const toks = t.split(/(\b[A-Za-z][A-Za-z'’]*\b)/);
     let en = 0, hit = 0, keep = 0, bad = 0;
@@ -521,6 +525,8 @@
       }
     }
     if (body === null) { return null; }
+    // 中文之间不留空格：“关闭 设置” / “删除 我的-项目” 这类模板拼接痕
+    body = body.replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, "$1");
     // 译文以中文结尾时丢掉原文的尾随空格，避免“克隆到这台 电脑”这种缝
     const keepTail = CJK.test(body) && /^\s+$/.test(tail) ? "" : tail;
     return lead + body + keepTail;
@@ -528,16 +534,26 @@
 
   const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1, KBD: 1, SAMP: 1, IFRAME: 1, CANVAS: 1 };
 
+  // 等宽字体判断按元素缓存：每次扫描都要沿祖先链读 getComputedStyle，开销很大
+  const MONO_CACHE = new WeakMap();
+  function isMonoElement(n) {
+    try {
+      let mono = MONO_CACHE.get(n);
+      if (mono === undefined) {
+        mono = /mono|consolas|menlo|courier/i.test(getComputedStyle(n).fontFamily || "");
+        MONO_CACHE.set(n, mono);
+      }
+      return mono;
+    } catch (e) { return false; }
+  }
+
   function skipped(el) {
     for (let n = el; n; n = n.parentElement) {
       if (SKIP_TAGS[n.tagName] || n.isContentEditable) { return true; }
       const cls = n.className;
       if (typeof cls === "string" && (cls.indexOf("cm-editor") >= 0 || cls.indexOf("monaco-editor") >= 0 || cls.indexOf("xterm") >= 0)) { return true; }
       // 代码块/行内代码：等宽字体区域一律不译，避免把变量名翻成中文（曾把 attempt 译成 尝试）
-      try {
-        const ff = getComputedStyle(n).fontFamily || "";
-        if (/mono|consolas|menlo|courier/i.test(ff)) { return true; }
-      } catch (e) {}
+      if (isMonoElement(n)) { return true; }
     }
     return false;
   }

@@ -67,33 +67,35 @@ function Get-CapyTargets {
   return @($list | Where-Object { $_.type -eq "page" -and $_.url -like ($MatchUrl + "*") })
 }
 
-function Send-Cdp($ws, $id, $method, $params, $timeoutMs = 8000) {
+function Send-Cdp($c, $id, $method, $params, $timeoutMs = 8000) {
+  $ws = $c.ws
   $msg = @{ id = $id; method = $method; params = $params } | ConvertTo-Json -Depth 6 -Compress
   $bytes = [Text.Encoding]::UTF8.GetBytes($msg)
   $sendTask = $ws.SendAsync([ArraySegment[byte]]::new($bytes), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None)
   if (-not $sendTask.Wait($timeoutMs)) { Log ("CDP 发送超时: " + $method); return $null }
   if ($sendTask.IsFaulted -or $sendTask.IsCanceled) { return $null }
-  $buf = New-Object byte[] 262144
-  $sb = New-Object System.Text.StringBuilder
   $deadline = (Get-Date).AddMilliseconds($timeoutMs)
-  $recv = $ws.ReceiveAsync([ArraySegment[byte]]::new($buf), [Threading.CancellationToken]::None)
   while ((Get-Date) -lt $deadline) {
+    # 接收任务保存在连接状态里：超时后不丢弃，下次调用继续等同一个任务，
+    # 避免同一个 WebSocket 上出现两个未完成的 ReceiveAsync 而报错
+    if ($null -eq $c.recvTask) {
+      $c.recvTask = $ws.ReceiveAsync([ArraySegment[byte]]::new($c.buf), [Threading.CancellationToken]::None)
+    }
     $remain = [int][Math]::Max(1, ($deadline - (Get-Date)).TotalMilliseconds)
     if ($remain -gt 1500) { $remain = 1500 }
-    if (-not $recv.Wait($remain)) { continue }
-    if ($recv.IsFaulted -or $recv.IsCanceled) { return $null }
-    $res = $recv.Result
+    if (-not $c.recvTask.Wait($remain)) { continue }
+    $task = $c.recvTask
+    $c.recvTask = $null
+    if ($task.IsFaulted -or $task.IsCanceled) { return $null }
+    $res = $task.Result
     if ($res.MessageType -eq [System.Net.WebSockets.WebSocketMessageType]::Close) { return $null }
-    $null = $sb.Append([Text.Encoding]::UTF8.GetString($buf, 0, $res.Count))
+    $null = $c.sb.Append([Text.Encoding]::UTF8.GetString($c.buf, 0, $res.Count))
     if ($res.EndOfMessage) {
-      $text = $sb.ToString()
-      $null = $sb.Clear()
+      $text = $c.sb.ToString()
+      $null = $c.sb.Clear()
       $obj = $null
       try { $obj = $text | ConvertFrom-Json } catch { $obj = $null }
       if ($obj -and $obj.id -eq $id) { return $obj }
-      $recv = $ws.ReceiveAsync([ArraySegment[byte]]::new($buf), [Threading.CancellationToken]::None)
-    } else {
-      $recv = $ws.ReceiveAsync([ArraySegment[byte]]::new($buf), [Threading.CancellationToken]::None)
     }
   }
   return $null
@@ -121,6 +123,7 @@ function Show-FailureTip($msg) {
 
 $conns = @{}
 $failCount = 0
+$failedStamp = ""
 Log "注入器启动"
 while ($true) {
   if (-not (Get-Process Capy -ErrorAction SilentlyContinue)) {
@@ -129,51 +132,64 @@ while ($true) {
   }
   # 词典或模板被保存后自动重载，并在下一轮把新版本推到所有页面（无需重启 Capy）
   $stampNow = Get-SourceStamp
-  if ($stampNow -ne $loadedStamp) {
+  if ($stampNow -ne $loadedStamp -and $stampNow -ne $failedStamp) {
     try {
       $source = Load-Source
       $payload = $source.payload
       $version = $source.version
       $loadedStamp = $source.stamp
+      $failedStamp = ""
       Log ("检测到词典/脚本变更，热更新：" + $source.count + " 条，" + $payload.Length + " 字符")
     } catch {
+      $failedStamp = $stampNow
       Log ("热更新读取失败，继续使用旧版本：" + $_.Exception.Message)
     }
   }
   $targets = @(Get-CapyTargets)
-  if ($targets.Count -eq 0) { Start-Sleep -Milliseconds 1500; continue }
+  if ($targets.Count -eq 0) {
+    foreach ($k in @($conns.Keys)) {
+      $c = $conns[$k]
+      if ($c.ws) { try { $c.ws.Dispose() } catch {} }
+    }
+    $conns.Clear()
+    Start-Sleep -Milliseconds 1500; continue
+  }
   $alive = @{}
   foreach ($target in $targets) {
     $key = [string]$target.id
     $alive[$key] = $true
     if (-not $conns.ContainsKey($key)) {
-      $conns[$key] = @{ ws = $null; injectFail = 0; warned = $false }
+      $conns[$key] = @{ ws = $null; injectFail = 0; warned = $false; waitLogged = $false; buf = (New-Object byte[] 262144); recvTask = $null; sb = (New-Object System.Text.StringBuilder) }
     }
     $c = $conns[$key]
     try {
       if ($null -eq $c.ws -or $c.ws.State -ne "Open") {
         if ($c.ws) { try { $c.ws.Dispose() } catch {} }
         $c.ws = [System.Net.WebSockets.ClientWebSocket]::new()
+        $c.recvTask = $null
+        $null = $c.sb.Clear()
         $connectTask = $c.ws.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None)
         if (-not $connectTask.Wait(8000)) { throw "连接超时" }
         Log ("已连接页面: " + $target.url)
         $c.injectFail = 0
+        $c.waitLogged = $false
       }
-      $chk = Send-Cdp $c.ws 1 "Runtime.evaluate" @{ expression = "window.__capyZh ? String(window.__capyZhVersion || '') : ''"; returnByValue = $true }
+      $chk = Send-Cdp $c 1 "Runtime.evaluate" @{ expression = "window.__capyZh ? String(window.__capyZhVersion || '') : ''"; returnByValue = $true }
       if ($null -eq $chk) { throw "CDP 无响应（检查注入状态）" }
       $curVer = ""
       if ($chk.result -and $chk.result.result) { $curVer = [string]$chk.result.result.value }
       if ($curVer -ne $version) {
-        $r = Send-Cdp $c.ws 2 "Runtime.evaluate" @{ expression = $payload; returnByValue = $true; awaitPromise = $false }
+        $r = Send-Cdp $c 2 "Runtime.evaluate" @{ expression = $payload; returnByValue = $true; awaitPromise = $false }
         $val = $null
         if ($r -and $r.result -and $r.result.result) { $val = $r.result.result.value }
         if ($val -eq "installed" -or $val -eq "reloaded") {
           if ($val -eq "reloaded") { Log ("热更新成功（版本 " + $version + "）") } else { Log "注入成功" }
           $c.injectFail = 0
           $c.warned = $false
+          $c.waitLogged = $false
           $failCount = 0
         } elseif ($val -eq "skip") {
-          Log "页面报告已注入，等待 __capyZh 就绪"
+          if (-not $c.waitLogged) { $c.waitLogged = $true; Log "页面报告已注入，等待 __capyZh 就绪" }
         } else {
           $c.injectFail++
           Log ("注入失败(" + $c.injectFail + "): " + (($r | ConvertTo-Json -Depth 6 -Compress)) + (Describe-CdpError $r))
@@ -192,6 +208,8 @@ while ($true) {
       Log ("连接/请求异常(" + $failCount + "): " + $_.Exception.Message)
       if ($c.ws) { try { $c.ws.Dispose() } catch {} }
       $c.ws = $null
+      $c.recvTask = $null
+      $null = $c.sb.Clear()
       if ($failCount -gt 30) { Log "连续异常过多，退出"; exit 1 }
     }
   }

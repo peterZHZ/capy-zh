@@ -2,6 +2,17 @@
 
 ## 未发布
 
+代码审计修复。
+
+- 修：逐词兜底会翻译带连字符的名字/路径（如 `my-project` 被译成「我的-项目」），现在这类标识保持原文。
+- 修：模板拼出的中文之间残留空格（如「关闭 设置」），统一折叠。
+- 修：带时区的操作记录模板丢掉了时区，并补上 `Jan 5, 2026` 这种日期格式。
+- 修：`Send-Cdp` 超时后残留未完成的 `ReceiveAsync`，下一次请求会报错重连；改为把接收任务保存在连接状态里继续等待。
+- 修：词典写坏时每 2 秒重复记录「热更新读取失败」，现在同一内容戳只记一次；启动等待期的「已注入，等待就绪」也只记一次。
+- 修：启动器只在类型不存在时注册 `CapyZhWin`，检测已有注入器时同时识别 `pwsh`。
+- 优化：等宽字体判断按元素缓存，减少每次扫描的 `getComputedStyle` 次数。
+- 自检：新增注入引擎回归检查（模板可编译、词典每条都能命中、关键模板样例）。
+
 补齐活动摘要、状态提示、操作菜单与错误提示文案，词典 2236 → 3882 条。
 
 - 补：活动摘要模板（`Exploring 2 files`、`Ran 2 searches and 1 check`、`Read 2 files, running 1 search and 2 checks`、`Creating and starting 2 subagents` 等），以及 `Thought`、`Writing`、`Running a script`、`Running tests`、`Searching the web` 等活动状态文案。
