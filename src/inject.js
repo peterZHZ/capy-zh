@@ -255,7 +255,9 @@
       }
       return out;
     }],
-    [/^(Creating|Created) and (starting|started) (\d+) subagents?$/, m => (m[1] === "Creating" ? "正在创建并启动" : "已创建并启动") + " " + m[3] + " 个子智能体"]
+    [/^(Creating|Created) and (starting|started) (\d+) subagents?$/, m => (m[1] === "Creating" ? "正在创建并启动" : "已创建并启动") + " " + m[3] + " 个子智能体"],
+    [/^(\d+) dismissed$/, m => m[1] + " 个已忽略"],
+    [/^dismissed$/, () => "已忽略"]
   ];
 
   const ACT_VERB = {

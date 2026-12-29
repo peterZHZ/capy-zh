@@ -3518,7 +3518,7 @@
   "Discussions": "讨论",
   "Dismiss offer reminder": "关闭优惠提醒",
   "Dismiss setup": "关闭设置",
-  "Dismissed": "已关闭",
+  "Dismissed": "已忽略",
   "Dock not found": "未找到 Dock",
   "Dock pools": "Dock 池",
   "Dock token": "Dock 令牌",
@@ -3877,5 +3877,8 @@
   "Invalid code": "无效的验证码",
   "Invalid email address": "无效的电子邮箱地址",
   "Invalid input": "无效输入",
-  "Invalid priority edit request": "无效的优先级编辑请求"
+  "Invalid priority edit request": "无效的优先级编辑请求",
+  "Reopen a dismissed ask": "重新打开已忽略的请求",
+  "The ask was not reopened": "未能重新打开该请求",
+  "The ask was not dismissed": "未能忽略该请求"
 }
