@@ -2,11 +2,12 @@
 
 ## 未发布
 
-补齐活动摘要、状态提示、操作菜单与错误提示文案，词典 2236 → 3037 条。
+补齐活动摘要、状态提示、操作菜单与错误提示文案，词典 2236 → 3879 条。
 
 - 补：活动摘要模板（`Exploring 2 files`、`Ran 2 searches and 1 check`、`Read 2 files, running 1 search and 2 checks`、`Creating and starting 2 subagents` 等），以及 `Thought`、`Writing`、`Running a script`、`Running tests`、`Searching the web` 等活动状态文案。
 - 补：状态与操作提示（`Machine asleep`、`File not found`、`Preview unavailable`、`Add plugin`、`Sign in with GitHub`、`Copy to Drive`、`No matches` 等）。
 - 补：设置、插件、集成、问题、自动化、云盘、身份验证等页面的菜单项与按钮文案（如 `Base branch`、`Auto-merge`、`Back to Explore`、`Add to Home Screen`、`Sign in with single sign-on`、`OAuth client secret`、`Machine not responding`、`Preview not found or expired` 等），以及全部 `Could not …` / `Couldn't …` 操作失败提示。
+- 补：设置、集成、云盘、通知、身份验证等页面剩余的低频文案（`AI triage`、`Base branch`、`Connection mode`、`Custom webhook triage`、`Import open issues from a Linear team into a project`、`Identity Provider Single Sign-On URL` 等）。
 
 新增词典热更新：保存词典或注入模板后自动生效，无需重启 Capy。
 
