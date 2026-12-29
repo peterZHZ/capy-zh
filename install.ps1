@@ -31,8 +31,16 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $lnkPath = Join-Path $desktop "Capy 汉化版.lnk"
 $ws = New-Object -ComObject WScript.Shell
 $lnk = $ws.CreateShortcut($lnkPath)
-$lnk.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
-$lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $target + '"'
+$psArgs = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $target + '"'
+$conhost = Join-Path $env:SystemRoot "System32\conhost.exe"
+if (([Environment]::OSVersion.Version.Build -ge 22000) -and (Test-Path -LiteralPath $conhost)) {
+  # Windows 11 默认用 Windows Terminal 承载控制台，会无视 -WindowStyle Hidden；由 conhost 无头启动才能真正隐藏
+  $lnk.TargetPath = $conhost
+  $lnk.Arguments = '--headless powershell.exe ' + $psArgs
+} else {
+  $lnk.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+  $lnk.Arguments = $psArgs
+}
 $lnk.WorkingDirectory = $here
 if ($capy) { $lnk.IconLocation = $capy + ",0" }
 $lnk.Save()

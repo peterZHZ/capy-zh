@@ -82,7 +82,18 @@ if (-not (Test-Cdp)) {
     $still = Get-Process Capy -ErrorAction SilentlyContinue
     if ($still) { $still | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
   }
-  Start-Process -FilePath $exe -ArgumentList ("--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1")
+  # 通过 WMI 启动 Capy：不继承启动器控制台，避免日志弹出/占住可见控制台窗口
+  $capyArgs = "--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1"
+  $launched = $false
+  try {
+    $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ('"' + $exe + '" ' + $capyArgs) }
+    $launched = ($res.ReturnValue -eq 0)
+  } catch {}
+  if (-not $launched) {
+    Start-Process -FilePath $exe -ArgumentList $capyArgs `
+      -RedirectStandardOutput (Join-Path $here "capy.log") `
+      -RedirectStandardError (Join-Path $here "capy-error.log")
+  }
   for ($i = 0; $i -lt 60; $i++) {
     Start-Sleep -Milliseconds 500
     if (Test-Cdp) { break }
