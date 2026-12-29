@@ -229,8 +229,53 @@
     [/^([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] ? MO[m[1]] + m[2] + "日" : null)],
     [/^([A-Z][a-z]{2}) (\d{1,2}) – ([A-Z][a-z]{2}) (\d{1,2})$/, m => (MO[m[1]] && MO[m[3]] ? MO[m[1]] + m[2] + "日 – " + MO[m[3]] + m[4] + "日" : null)],
     [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) (AM|PM)$/, m => (MO[m[1]] ? MO[m[1]] + m[2] + "日 " + (m[5] === "PM" ? "下午" : "上午") + m[3] + ":" + m[4] : null)],
-    [/^(.+), (\d+) touches?$/, m => sub(m[1]) + "，" + m[2] + " 次操作"]
+    [/^(.+), (\d+) touches?$/, m => sub(m[1]) + "，" + m[2] + " 次操作"],
+    // 任务活动摘要：Exploring 2 files / Ran 2 searches and 1 check / Read 2 files, running 1 check
+    [/^(Exploring|Explored|Reading|Read|Writing|Wrote|Editing|Edited|Running|Ran|Creating|Created|Starting|Started|Stopping|Stopped|Checking|Checked|Listing|Listed|Archiving|Archived|Unarchiving|Unarchived|Fetching|Fetched|Calling|Called|Opening|Opened|Updating|Updated) (\d+) (files?|commands?|search(?:es)?|check(?:s)?|pages?|subagents?|threads?|tools?|operations?|messages?|tests?|PRs?)$/, m => {
+      const v = ACT_VERB[m[1]];
+      if (!v) { return null; }
+      const u = ACT_UNIT[m[3]];
+      return u ? v + " " + m[2] + " " + u : null;
+    }],
+    [/^(Exploring|Explored|Reading|Read|Writing|Wrote|Editing|Edited|Running|Ran|Creating|Created|Starting|Started|Stopping|Stopped|Checking|Checked|Listing|Listed|Archiving|Archived|Unarchiving|Unarchived|Fetching|Fetched|Calling|Called|Opening|Opened|Updating|Updated) (a|an) (file|command|search|check|page|subagent|thread|tool|operation|message|test|PR)$/, m => {
+      const v = ACT_VERB[m[1]];
+      const u = ACT_UNIT[m[3]];
+      return v && u ? v + "一" + u : null;
+    }],
+    [/^(Running|Ran) (\d+) (search(?:es)?|check(?:s)?)(?: and (\d+) (search(?:es)?|check(?:s)?))?$/, m => {
+      let out = ACT_VERB[m[1]] + " " + m[2] + " " + ACT_UNIT[m[3]];
+      if (m[4]) { out += "和 " + m[4] + " " + ACT_UNIT[m[5]]; }
+      return out;
+    }],
+    [/^(Reading|Read) (\d+) files?, (running|ran) (?:(\d+) (search(?:es)?|check(?:s)?))(?: and (\d+) (search(?:es)?|check(?:s)?))?$/, m => {
+      let out = ACT_VERB[m[1]] + " " + m[2] + " 个文件，" + (m[3] === "running" ? "正在运行" : "已运行");
+      if (m[4]) {
+        out += " " + m[4] + " " + ACT_UNIT[m[5]];
+        if (m[6]) { out += "和 " + m[6] + " " + ACT_UNIT[m[7]]; }
+      }
+      return out;
+    }],
+    [/^(Creating|Created) and (starting|started) (\d+) subagents?$/, m => (m[1] === "Creating" ? "正在创建并启动" : "已创建并启动") + " " + m[3] + " 个子智能体"]
   ];
+
+  const ACT_VERB = {
+    Exploring: "正在浏览", Explored: "已浏览", Reading: "正在读取", Read: "已读取",
+    Writing: "正在写入", Wrote: "已写入", Editing: "正在编辑", Edited: "已编辑",
+    Running: "正在运行", Ran: "已运行", Creating: "正在创建", Created: "已创建",
+    Starting: "正在启动", Started: "已启动", Stopping: "正在停止", Stopped: "已停止",
+    Checking: "正在检查", Checked: "已检查", Listing: "正在列出", Listed: "已列出",
+    Archiving: "正在归档", Archived: "已归档", Unarchiving: "正在取消归档", Unarchived: "已取消归档",
+    Fetching: "正在获取", Fetched: "已获取", Calling: "正在调用", Called: "已调用",
+    Opening: "正在打开", Opened: "已打开", Updating: "正在更新", Updated: "已更新"
+  };
+  const ACT_UNIT = {
+    file: "个文件", files: "个文件", command: "条命令", commands: "条命令",
+    search: "次搜索", searches: "次搜索", check: "次检查", checks: "次检查",
+    page: "个页面", pages: "个页面", subagent: "个子智能体", subagents: "个子智能体",
+    thread: "个会话", threads: "个会话", tool: "个工具", tools: "个工具",
+    operation: "个操作", operations: "个操作", message: "条消息", messages: "条消息",
+    test: "个测试", tests: "个测试", PR: "个 PR", PRs: "个 PR"
+  };
 
   // 逐词兜底词典：词典未命中整句时，按单词翻译（覆盖各种弹窗/提示）
   const WORD = {
