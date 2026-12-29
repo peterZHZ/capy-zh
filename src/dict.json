@@ -1857,5 +1857,7 @@
   "Move to cloud": "移至云端",
   "Device offline": "设备离线",
   "Move to another device": "移至另一台设备",
-  "Move to linked folder": "移至已关联文件夹"
+  "Move to linked folder": "移至已关联文件夹",
+  "Move to a new worktree": "移至新工作树",
+  "No devices online": "没有在线设备"
 }
