@@ -22,12 +22,18 @@ function Find-CapyExe {
 }
 
 function Get-PortOwnerPid {
+  # 只看 IPv4 监听：Capy 用 --remote-debugging-address=127.0.0.1 绑定 IPv4，
+  # 浏览器等其他程序监听在 ::1 上并不冲突，不能误判成端口被占
   try {
-    $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($conn) { return [int]$conn.OwningProcess }
+    $conns = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    if ($conns.Count -gt 0) {
+      $v4 = $conns | Where-Object { $_.LocalAddress -eq "127.0.0.1" -or $_.LocalAddress -eq "0.0.0.0" } | Select-Object -First 1
+      if ($v4) { return [int]$v4.OwningProcess }
+      return 0
+    }
   } catch {}
   try {
-    $line = netstat -ano | Select-String -Pattern ("^\s*TCP\s+\S+:" + $Port + "\s+\S+\s+LISTENING\s+(\d+)") | Select-Object -First 1
+    $line = netstat -ano | Select-String -Pattern ("^\s*TCP\s+(?:127\.0\.0\.1|0\.0\.0\.0):" + $Port + "\s+\S+\s+LISTENING\s+(\d+)") | Select-Object -First 1
     if ($line -and $line.Matches.Count -gt 0) { return [int]$line.Matches[0].Groups[1].Value }
   } catch {}
   return 0
@@ -46,19 +52,18 @@ if (-not $exe) {
   exit 1
 }
 
-# 端口被其他程序占用时不要强行启动，也不要去杀无关进程
-$ownerPid = Get-PortOwnerPid
-if ($ownerPid -gt 0) {
-  $owner = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue
-  if (-not $owner -or $owner.ProcessName -ne "Capy") {
-    $name = if ($owner) { $owner.ProcessName } else { "未知进程" }
-    Show-Tip ("端口 " + $Port + " 已被其他程序占用（" + $name + "）。`n`n请关闭该程序，或用 -Port 指定其他端口后重试。")
-    exit 1
-  }
-}
-
 # 1) 需要一个带调试端口的 Capy 实例。带调试参数启动在已有实例时无效，因此先关闭再启动
 if (-not (Test-Cdp)) {
+  # 端口被其他程序占用时不要强行启动，也不要去杀无关进程
+  $ownerPid = Get-PortOwnerPid
+  if ($ownerPid -gt 0) {
+    $owner = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue
+    # 查不到属主（进程已退出或受保护）时按残留监听处理，照常启动；只有明确是别的程序才拦
+    if ($owner -and $owner.ProcessName -ne "Capy") {
+      Show-Tip ("端口 " + $Port + " 已被其他程序占用（" + $owner.ProcessName + "）。`n`n请关闭该程序，或用 -Port 指定其他端口后重试。")
+      exit 1
+    }
+  }
   $running = Get-Process Capy -ErrorAction SilentlyContinue
   if ($running) {
     $answer = [System.Windows.Forms.DialogResult]::Yes
