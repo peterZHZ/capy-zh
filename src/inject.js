@@ -268,7 +268,10 @@
     [/^(Creating|Created) and (starting|started) (\d+) subagents?$/, m => (m[1] === "Creating" ? "正在创建并启动" : "已创建并启动") + " " + m[3] + " 个子智能体"],
     [/^(\d+) dismissed$/, m => m[1] + " 个已忽略"],
     [/^dismissed$/, () => "已忽略"],
-    [/^The sign-in service answered (\d+), retry or sign out and sign in again$/, m => "登录服务返回了 " + m[1] + "，请重试或退出后重新登录"]
+    [/^The sign-in service answered (\d+), retry or sign out and sign in again$/, m => "登录服务返回了 " + m[1] + "，请重试或退出后重新登录"],
+    // 环境变量请求卡片：Add DASHSCOPE_API_KEY / Value of DASHSCOPE_API_KEY
+    [/^Add ([A-Z][A-Z0-9_]*(?:, ?[A-Z][A-Z0-9_]*)*(?: and [A-Z][A-Z0-9_]*)?)$/, m => "添加 " + m[1]],
+    [/^Value of ([A-Za-z0-9_.-]+)$/, m => m[1] + " 的值"]
   ];
 
   const ACT_VERB = {

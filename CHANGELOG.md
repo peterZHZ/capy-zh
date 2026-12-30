@@ -6,6 +6,8 @@
 
 代码审计修复。
 
+- 补：环境变量请求卡片文案（`Paste value`、`Save to project`、`Save all`、`Values go to the machines, never the chat`、`Needs you, the run waits on this`、`Retry loading instructions` 等）及 `Add VAR` / `Value of VAR` 模板。
+
 - 修：启动器把 `::1:9333` 上监听的浏览器（msedge）误判为端口被占，导致每次重开 Capy 都弹出「端口 9333 已被其他程序占用」；现在只检查 IPv4 监听，且 `Test-Cdp` 已就绪时直接跳过端口检查；属主查不到时按残留监听处理，不再拦截。
 - 修：被杀进程留下的残留 IPv4 监听（`127.0.0.1:9333` 属主已不存在）会让 Capy 无法绑定调试端口、汉化不生效；启动器检测到这种监听时自动改用下一个空闲端口（9334 起）。
 

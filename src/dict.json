@@ -3907,5 +3907,13 @@
   "Trust state was removed outside Capy: reset trust on this computer first": "信任状态在 Capy 之外被移除：请先重置此电脑的信任",
   "The desktop app is quitting": "桌面应用正在退出",
   "Editor launch failed": "编辑器启动失败",
-  "This machine does not run the drive engine": "此机器不运行云盘引擎"
+  "This machine does not run the drive engine": "此机器不运行云盘引擎",
+  "Paste value": "粘贴值",
+  "Save to project": "保存到项目",
+  "Save all": "全部保存",
+  "Values go to the machines, never the chat": "这些值会发送到机器，不会进入聊天",
+  "Needs you, the run waits on this": "待你处理，运行正在等待",
+  "Retry loading instructions": "重新加载指令",
+  "Loading instructions…": "正在加载指令…",
+  "Could not send Done": "无法发送「完成」"
 }
