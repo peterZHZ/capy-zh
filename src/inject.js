@@ -267,7 +267,8 @@
     }],
     [/^(Creating|Created) and (starting|started) (\d+) subagents?$/, m => (m[1] === "Creating" ? "正在创建并启动" : "已创建并启动") + " " + m[3] + " 个子智能体"],
     [/^(\d+) dismissed$/, m => m[1] + " 个已忽略"],
-    [/^dismissed$/, () => "已忽略"]
+    [/^dismissed$/, () => "已忽略"],
+    [/^The sign-in service answered (\d+), retry or sign out and sign in again$/, m => "登录服务返回了 " + m[1] + "，请重试或退出后重新登录"]
   ];
 
   const ACT_VERB = {

@@ -12,8 +12,9 @@
 - 修：启动器只在类型不存在时注册 `CapyZhWin`，检测已有注入器时同时识别 `pwsh`。
 - 优化：等宽字体判断按元素缓存，减少每次扫描的 `getComputedStyle` 次数。
 - 自检：新增注入引擎回归检查（模板可编译、词典每条都能命中、关键模板样例）。
+- 补：登录失败弹窗与主进程提示（`Could not reach the sign-in service…`、`The passkey request was cancelled`、`Your session on this computer ended…`、`Relaunch Capy` 等 27 条）及「The sign-in service answered N…」模板。
 
-补齐活动摘要、状态提示、操作菜单与错误提示文案，词典 2236 → 3882 条。
+补齐活动摘要、状态提示、操作菜单与错误提示文案，词典 2236 → 3909 条。
 
 - 补：活动摘要模板（`Exploring 2 files`、`Ran 2 searches and 1 check`、`Read 2 files, running 1 search and 2 checks`、`Creating and starting 2 subagents` 等），以及 `Thought`、`Writing`、`Running a script`、`Running tests`、`Searching the web` 等活动状态文案。
 - 补：状态与操作提示（`Machine asleep`、`File not found`、`Preview unavailable`、`Add plugin`、`Sign in with GitHub`、`Copy to Drive`、`No matches` 等）。
