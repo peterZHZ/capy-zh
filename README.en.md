@@ -5,7 +5,7 @@
 It does **not** modify, repack, or replace any file inside the Capy installation. A small PowerShell injector attaches to the running app over the Chrome DevTools Protocol and translates the UI at runtime, using a curated dictionary of 3909 entries.
 
 - 3909 dictionary entries covering settings, projects, threads, context menus, dialogs, the context panel, and the usage panel
-- One-command install; after that, launch from the desktop shortcut as usual
+- One-command install; after that, launch from the desktop or Start menu Capy shortcut as usual
 - After a Capy update, relaunching from the shortcut usually restores localization — no reinstall needed
 
 ## Requirements
@@ -27,9 +27,9 @@ It does **not** modify, repack, or replace any file inside the Capy installation
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-4. A **Capy 汉化版** shortcut appears on the desktop. Launch it from then on.
+4. A **Capy 汉化版** shortcut appears on the desktop, and the **Capy** and **Capy 汉化版** shortcuts in the Start menu are rewired to the localized launcher (the original is kept as **Capy 原版**). Launch from them from then on.
 
-> The installer only creates a desktop shortcut. It does not touch the registry or system settings and installs no service.
+> The installer only creates desktop and Start menu shortcuts. It does not touch the registry or system settings and installs no service.
 
 ## Usage
 
@@ -60,7 +60,7 @@ Because it only touches the live page, Capy's code signing, auto-update, and ins
 ## File layout
 
 ```
-install.ps1              create the desktop shortcut
+install.ps1              create desktop and Start menu shortcuts
 src/start-capy-zh.ps1    launcher: start Capy + injector
 src/injector.ps1         injector: CDP connection, injection, keep-alive
 src/inject.js            injection template (__DICT__ / __VERSION__ placeholders)
@@ -82,7 +82,7 @@ The check verifies JSON validity, exact duplicate keys and case-insensitive dupl
 ## Troubleshooting
 
 **The UI is still in English.**
-Check `src/capy-zh.log` first; it should contain `载入词典 N 条` and `注入成功`. If it says "Capy 已退出", Capy was started some other way — launch it again from the desktop shortcut. The log lives inside the repository directory, is appended on each run, and never rotates; delete it whenever you like.
+Check `src/capy-zh.log` first; it should contain `载入词典 N 条` and `注入成功`. If it says "Capy 已退出", Capy was started some other way — launch it again from the desktop or Start menu Capy shortcut. The log lives inside the repository directory, is appended on each run, and never rotates; delete it whenever you like.
 
 **Some text is untranslated.**
 Open an issue with a screenshot, the English source text, and the screen where it appears. Matching is exact on the English source, so newly added strings are often not in the dictionary yet.
@@ -91,7 +91,7 @@ Open an issue with a screenshot, the English source text, and the screen where i
 Just edit `src/dict.json` (or the templates/word table in `src/inject.js`) and save: the injector checks both files' timestamps every 2 seconds, reloads them on change, and pushes the new dictionary to every open window. Text already on screen is retranslated with the new dictionary, with no restart of Capy or the injector. The log shows `载入词典`, `检测到词典/脚本变更，热更新` and `热更新成功`; if the saved JSON is broken, it logs `热更新读取失败` and keeps using the previous dictionary until the file is valid again.
 
 **Localization stopped after a Capy update.**
-Double-click the desktop shortcut again. Most entries match by source text and are unaffected by version updates.
+Relaunch from the desktop or Start menu Capy shortcut. Most entries match by source text and are unaffected by version updates.
 
 **Why aren't code, branch names, or paths translated?**
 Those are identifiers or data; translating them makes it hard to match repositories and files. Mistranslated variable names (e.g. `attempt` → "尝试") even mislead reading, so monospace regions are skipped as a whole.

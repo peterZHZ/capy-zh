@@ -27,30 +27,53 @@ function Find-CapyExe {
 $target = Join-Path $here "src\start-capy-zh.ps1"
 $capy = Find-CapyExe
 
-$desktop = [Environment]::GetFolderPath("Desktop")
-$lnkPath = Join-Path $desktop "Capy 汉化版.lnk"
-$ws = New-Object -ComObject WScript.Shell
-$lnk = $ws.CreateShortcut($lnkPath)
 $psArgs = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $target + '"'
 $conhost = Join-Path $env:SystemRoot "System32\conhost.exe"
-if (([Environment]::OSVersion.Version.Build -ge 22000) -and (Test-Path -LiteralPath $conhost)) {
-  # Windows 11 默认用 Windows Terminal 承载控制台，会无视 -WindowStyle Hidden；由 conhost 无头启动才能真正隐藏
-  $lnk.TargetPath = $conhost
-  $lnk.Arguments = '--headless powershell.exe ' + $psArgs
-} else {
-  $lnk.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
-  $lnk.Arguments = $psArgs
+$useConhost = ([Environment]::OSVersion.Version.Build -ge 22000) -and (Test-Path -LiteralPath $conhost)
+$ws = New-Object -ComObject WScript.Shell
+
+function Set-CapyZhShortcut([string]$lnkPath) {
+  $lnk = $ws.CreateShortcut($lnkPath)
+  if ($useConhost) {
+    # Windows 11 默认用 Windows Terminal 承载控制台，会无视 -WindowStyle Hidden；由 conhost 无头启动才能真正隐藏
+    $lnk.TargetPath = $conhost
+    $lnk.Arguments = '--headless powershell.exe ' + $psArgs
+  } else {
+    $lnk.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    $lnk.Arguments = $psArgs
+  }
+  $lnk.WorkingDirectory = $here
+  if ($capy) { $lnk.IconLocation = $capy + ",0" }
+  $lnk.Save()
 }
-$lnk.WorkingDirectory = $here
-if ($capy) { $lnk.IconLocation = $capy + ",0" }
-$lnk.Save()
+
+# 桌面「Capy 汉化版」
+$desktop = [Environment]::GetFolderPath("Desktop")
+$lnkPath = Join-Path $desktop "Capy 汉化版.lnk"
+Set-CapyZhShortcut $lnkPath
+
+# 开始菜单：把原来指向 Capy.exe 的「Capy」快捷方式也接到启动器上，
+# 从开始菜单照旧点 Capy 就能带汉化启动（原快捷方式备份为「Capy 原版」）
+$programs = [Environment]::GetFolderPath("Programs")
+$startLnk = Join-Path $programs "Capy.lnk"
+$startZhLnk = Join-Path $programs "Capy 汉化版.lnk"
+if (Test-Path -LiteralPath $startLnk) {
+  try {
+    $old = $ws.CreateShortcut($startLnk)
+    if ($old.TargetPath -and ($old.TargetPath -notmatch "conhost\.exe$") -and ($old.TargetPath -notmatch "powershell\.exe$")) {
+      Copy-Item -LiteralPath $startLnk -Destination (Join-Path $programs "Capy 原版.lnk") -Force
+    }
+  } catch {}
+}
+Set-CapyZhShortcut $startLnk
+Set-CapyZhShortcut $startZhLnk
 
 Write-Host ""
-Write-Host "已创建桌面快捷方式：Capy 汉化版" -ForegroundColor Green
+Write-Host "已创建快捷方式：桌面「Capy 汉化版」、开始菜单「Capy」与「Capy 汉化版」" -ForegroundColor Green
 if (-not $capy) {
   Write-Host "提示：没有找到 Capy 桌面版，快捷方式暂时使用 PowerShell 默认图标。" -ForegroundColor Yellow
   Write-Host "如尚未安装，请先安装 Capy（https://capy.ai）；装好后重新运行 install.ps1 即可换成 Capy 图标。"
 }
-Write-Host "以后从桌面这个图标启动 Capy 即可（会自动开启汉化）。"
+Write-Host "以后从桌面或开始菜单里的 Capy 图标启动即可（会自动开启汉化）。"
 Write-Host ""
 Write-Host "目录：$lnkPath"
