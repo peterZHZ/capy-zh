@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：探索页文案（`Search Explore`、`Search plugins`、`Recommended for your stack`、`Recently added`、`Loading Explore` 等 19 条）及 `Matches … in your projects` 模板。
+
 - 补：密钥粘贴对话框文案（`N secrets in this paste`、`Encrypt the values for this thread…`、`Paste as is`、`Store for this thread`、`Storing`、`Variable name`、`Check before pasting` 等 16 条 + 模板）。
 
 - 补：反馈确认卡片文案（`Send this feedback to the Capy team?`、`Includes your name and a link to this thread`、`Feedback`）。

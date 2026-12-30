@@ -272,6 +272,7 @@
     // 密钥粘贴对话框：N secrets in this paste / Saving replaces X, Y
     [/^(\d+) secrets in this paste$/, m => "此粘贴内容中有 " + m[1] + " 个密钥"],
     [/^Saving replaces (.+)$/, m => "保存会替换 " + m[1]],
+    [/^Matches (.+) in your projects$/, m => "匹配你项目中的 " + m[1]],
     // 环境变量请求卡片：Add DASHSCOPE_API_KEY / Value of DASHSCOPE_API_KEY
     [/^Add ([A-Z][A-Z0-9_]*(?:, ?[A-Z][A-Z0-9_]*)*(?: and [A-Z][A-Z0-9_]*)?)$/, m => "添加 " + m[1]],
     [/^Value of ([A-Za-z0-9_.-]+)$/, m => m[1] + " 的值"]
