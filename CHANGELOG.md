@@ -4,7 +4,8 @@
 
 新增：`install.ps1` 除了桌面「Capy 汉化版」，还会把开始菜单里的「Capy」快捷方式接到同一个汉化启动器（原版快捷方式备份为「Capy 原版」），并同步创建开始菜单的「Capy 汉化版」；习惯从开始菜单点 Capy 的话不用改习惯。
 
-- 修：快捷方式原来直接指向 `conhost.exe`/`powershell.exe`，Windows 在「固定到开始」时会把快捷方式归到系统程序上（表现为固定出来的是原版 Capy）。安装脚本改为编译一个无窗口的 `capy-zh-launcher.exe` 作为快捷方式目标，固定到开始后就是汉化版。
+- 修：快捷方式原来直接指向 `conhost.exe`/`powershell.exe`，Windows 在「固定到开始」时会把快捷方式归到系统程序上（表现为固定出来的是原版 Capy）。安装脚本改为编译一个无窗口的 `capy-zh-launcher.exe` 作为快捷方式目标。
+- 修：快捷方式没有自己的 AppUserModelID，固定到「开始」会被 Windows 认成原版 Capy 的应用身份（原版快捷方式带 `ai.capy.desktop`）。安装脚本给汉化版快捷方式写入独立 AUMID `CapyZh.Desktop`，并删掉开始菜单里重复的「Capy」快捷方式（原版备份为「Capy 原版」），开始菜单里只有「Capy 汉化版」。
 
 代码审计修复。
 

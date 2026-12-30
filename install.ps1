@@ -73,6 +73,44 @@ public static class CapyZhLauncher {
   $launcherOk = Test-Path -LiteralPath $launcher
 } catch { $launcherOk = $false }
 
+# 给快捷方式写入自定义 AppUserModelID：固定到「开始」时 Windows 按它归类应用，
+# 不设的话会被认成原版 Capy（原版快捷方式带 ai.capy.desktop），固定出来就是原版
+$CZH_AUMID = "CapyZh.Desktop"
+try {
+  $aumidSrc = @'
+using System;
+using System.Runtime.InteropServices;
+public static class CapyZhAumid {
+  [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid fmtid; public uint pid; }
+  [StructLayout(LayoutKind.Explicit)] struct PropVariant { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr pointerValue; }
+  [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IPropertyStore {
+    uint GetCount();
+    void GetAt(uint iProp, out PropertyKey pkey);
+    void GetValue(ref PropertyKey key, out PropVariant pv);
+    void SetValue(ref PropertyKey key, ref PropVariant pv);
+    void Commit();
+  }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+  static extern void SHGetPropertyStoreFromParsingName(string path, IntPtr pbc, int flags, ref Guid riid, out IPropertyStore store);
+  public static void Set(string lnkPath, string aumid) {
+    Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
+    IPropertyStore store;
+    SHGetPropertyStoreFromParsingName(lnkPath, IntPtr.Zero, 2, ref iid, out store);
+    PropertyKey key = new PropertyKey();
+    key.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+    key.pid = 5;
+    PropVariant pv = new PropVariant();
+    pv.vt = 31;
+    pv.pointerValue = Marshal.StringToCoTaskMemUni(aumid);
+    try { store.SetValue(ref key, ref pv); store.Commit(); }
+    finally { Marshal.FreeCoTaskMem(pv.pointerValue); Marshal.ReleaseComObject(store); }
+  }
+}
+'@
+  Add-Type -TypeDefinition $aumidSrc -ErrorAction Stop
+} catch {}
+
 function Set-CapyZhShortcut([string]$lnkPath) {
   $lnk = $ws.CreateShortcut($lnkPath)
   if ($launcherOk) {
@@ -89,6 +127,7 @@ function Set-CapyZhShortcut([string]$lnkPath) {
   $lnk.WorkingDirectory = $here
   if ($capy) { $lnk.IconLocation = $capy + ",0" }
   $lnk.Save()
+  try { if ("CapyZhAumid" -as [type]) { [CapyZhAumid]::Set($lnkPath, $CZH_AUMID) } } catch {}
 }
 
 # 桌面「Capy 汉化版」
@@ -96,8 +135,8 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $lnkPath = Join-Path $desktop "Capy 汉化版.lnk"
 Set-CapyZhShortcut $lnkPath
 
-# 开始菜单：把原来指向 Capy.exe 的「Capy」快捷方式也接到启动器上，
-# 从开始菜单照旧点 Capy 就能带汉化启动（原快捷方式备份为「Capy 原版」）
+# 开始菜单：原版的「Capy」快捷方式先备份成「Capy 原版」，再删掉它，
+# 只保留带独立 AppUserModelID 的「Capy 汉化版」，固定到开始时显示的就是汉化版
 $programs = [Environment]::GetFolderPath("Programs")
 $startLnk = Join-Path $programs "Capy.lnk"
 $startZhLnk = Join-Path $programs "Capy 汉化版.lnk"
@@ -108,16 +147,16 @@ if (Test-Path -LiteralPath $startLnk) {
       Copy-Item -LiteralPath $startLnk -Destination (Join-Path $programs "Capy 原版.lnk") -Force
     }
   } catch {}
+  try { Remove-Item -LiteralPath $startLnk -Force -ErrorAction SilentlyContinue } catch {}
 }
-Set-CapyZhShortcut $startLnk
 Set-CapyZhShortcut $startZhLnk
 
 Write-Host ""
-Write-Host "已创建快捷方式：桌面「Capy 汉化版」、开始菜单「Capy」与「Capy 汉化版」" -ForegroundColor Green
+Write-Host "已创建快捷方式：桌面「Capy 汉化版」、开始菜单「Capy 汉化版」（原版快捷方式为「Capy 原版」）" -ForegroundColor Green
 if (-not $capy) {
   Write-Host "提示：没有找到 Capy 桌面版，快捷方式暂时使用 PowerShell 默认图标。" -ForegroundColor Yellow
   Write-Host "如尚未安装，请先安装 Capy（https://capy.ai）；装好后重新运行 install.ps1 即可换成 Capy 图标。"
 }
-Write-Host "以后从桌面或开始菜单里的 Capy 图标启动即可（会自动开启汉化）。"
+Write-Host "以后从桌面或开始菜单里的「Capy 汉化版」启动即可（会自动开启汉化）。"
 Write-Host ""
 Write-Host "目录：$lnkPath"
