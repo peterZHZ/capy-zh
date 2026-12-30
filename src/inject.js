@@ -273,6 +273,19 @@
     [/^(\d+) secrets in this paste$/, m => "此粘贴内容中有 " + m[1] + " 个密钥"],
     [/^Saving replaces (.+)$/, m => "保存会替换 " + m[1]],
     [/^Matches (.+) in your projects$/, m => "匹配你项目中的 " + m[1]],
+    // 插件运行方式与密钥说明（Runs in the cloud with the organization's API key / Stored for the organization…）
+    [/^(Runs in the cloud|Runs on each thread's machine(?:, with access to its files)?)(, you sign in with .+| and signs in as you| with your own key|, each member signs in with .+|, each member adds their own key|, signed in for the organization| with the organization's API key)$/, m => {
+      const base = m[1] === "Runs in the cloud" ? "在云端运行" : (m[1].indexOf("with access") >= 0 ? "在每个会话的机器上运行，并可访问其文件" : "在每个会话的机器上运行");
+      const s = m[2];
+      if (s.indexOf(", you sign in with ") === 0) { return base + "，你使用 " + s.replace(", you sign in with ", "") + " 登录"; }
+      if (s === " and signs in as you") { return base + "，并以你的身份登录"; }
+      if (s === " with your own key") { return base + "，使用你自己的密钥"; }
+      if (s.indexOf(", each member signs in with ") === 0) { return base + "，每位成员使用 " + s.replace(", each member signs in with ", "") + " 登录"; }
+      if (s === ", each member adds their own key") { return base + "，每位成员添加自己的密钥"; }
+      if (s === ", signed in for the organization") { return base + "，以组织身份登录"; }
+      return base + "，使用组织的 API 密钥";
+    }],
+    [/^Stored for (you|the organization) and used by the (.+?) servers?, (nobody else|members) can['’]t read (it|them) back$/, m => "为" + (m[1] === "you" ? "你" : "组织") + "保存，由 " + m[2] + " 服务器使用，" + (m[3] === "members" ? "成员" : "其他人") + "无法读回"],
     // 环境变量请求卡片：Add DASHSCOPE_API_KEY / Value of DASHSCOPE_API_KEY
     [/^Add ([A-Z][A-Z0-9_]*(?:, ?[A-Z][A-Z0-9_]*)*(?: and [A-Z][A-Z0-9_]*)?)$/, m => "添加 " + m[1]],
     [/^Value of ([A-Za-z0-9_.-]+)$/, m => m[1] + " 的值"]
