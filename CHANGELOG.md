@@ -4,6 +4,8 @@
 
 新增：`install.ps1` 除了桌面「Capy 汉化版」，还会把开始菜单里的「Capy」快捷方式接到同一个汉化启动器（原版快捷方式备份为「Capy 原版」），并同步创建开始菜单的「Capy 汉化版」；习惯从开始菜单点 Capy 的话不用改习惯。
 
+- 修：快捷方式原来直接指向 `conhost.exe`/`powershell.exe`，Windows 在「固定到开始」时会把快捷方式归到系统程序上（表现为固定出来的是原版 Capy）。安装脚本改为编译一个无窗口的 `capy-zh-launcher.exe` 作为快捷方式目标，固定到开始后就是汉化版。
+
 代码审计修复。
 
 - 补：环境变量请求卡片文案（`Paste value`、`Save to project`、`Save all`、`Values go to the machines, never the chat`、`Needs you, the run waits on this`、`Retry loading instructions` 等）及 `Add VAR` / `Value of VAR` 模板。

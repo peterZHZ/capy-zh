@@ -32,9 +32,53 @@ $conhost = Join-Path $env:SystemRoot "System32\conhost.exe"
 $useConhost = ([Environment]::OSVersion.Version.Build -ge 22000) -and (Test-Path -LiteralPath $conhost)
 $ws = New-Object -ComObject WScript.Shell
 
+# 编译一个无窗口的启动器 exe。直接以 conhost/powershell 为快捷方式目标时，Windows 会把快捷方式归到系统程序上，
+# 固定到「开始」会认成别的应用（表现为固定出来的是原版 Capy）；有自己的 exe 后固定行为就正常了
+$launcher = Join-Path $here "capy-zh-launcher.exe"
+$launcherOk = $false
+try {
+  $launcherSrc = @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text;
+public static class CapyZhLauncher {
+  public static int Main(string[] args) {
+    try {
+      string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+      string script = Path.Combine(Path.Combine(dir, "src"), "start-capy-zh.ps1");
+      var sb = new StringBuilder();
+      sb.Append("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"");
+      sb.Append(script);
+      sb.Append("\"");
+      foreach (string a in args) {
+        sb.Append(" \"");
+        sb.Append(a.Replace("\"", "\"\""));
+        sb.Append("\"");
+      }
+      var psi = new ProcessStartInfo("powershell.exe", sb.ToString());
+      psi.UseShellExecute = false;
+      psi.CreateNoWindow = true;
+      psi.WindowStyle = ProcessWindowStyle.Hidden;
+      psi.WorkingDirectory = dir;
+      Process.Start(psi);
+    } catch {}
+    return 0;
+  }
+}
+'@
+  if (Test-Path -LiteralPath $launcher) { Remove-Item -LiteralPath $launcher -Force -ErrorAction SilentlyContinue }
+  Add-Type -TypeDefinition $launcherSrc -OutputAssembly $launcher -OutputType WindowsApplication -ErrorAction Stop
+  $launcherOk = Test-Path -LiteralPath $launcher
+} catch { $launcherOk = $false }
+
 function Set-CapyZhShortcut([string]$lnkPath) {
   $lnk = $ws.CreateShortcut($lnkPath)
-  if ($useConhost) {
+  if ($launcherOk) {
+    $lnk.TargetPath = $launcher
+    $lnk.Arguments = ""
+  } elseif ($useConhost) {
     # Windows 11 默认用 Windows Terminal 承载控制台，会无视 -WindowStyle Hidden；由 conhost 无头启动才能真正隐藏
     $lnk.TargetPath = $conhost
     $lnk.Arguments = '--headless powershell.exe ' + $psArgs
@@ -60,7 +104,7 @@ $startZhLnk = Join-Path $programs "Capy 汉化版.lnk"
 if (Test-Path -LiteralPath $startLnk) {
   try {
     $old = $ws.CreateShortcut($startLnk)
-    if ($old.TargetPath -and ($old.TargetPath -notmatch "conhost\.exe$") -and ($old.TargetPath -notmatch "powershell\.exe$")) {
+    if ($old.TargetPath -and ($old.TargetPath -notmatch "conhost\.exe$") -and ($old.TargetPath -notmatch "powershell\.exe$") -and ($old.TargetPath -notmatch "capy-zh-launcher\.exe$")) {
       Copy-Item -LiteralPath $startLnk -Destination (Join-Path $programs "Capy 原版.lnk") -Force
     }
   } catch {}
