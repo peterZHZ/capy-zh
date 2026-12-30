@@ -3918,5 +3918,21 @@
   "Could not send Done": "无法发送「完成」",
   "Send this feedback to the Capy team?": "将此反馈发送给 Capy 团队？",
   "Includes your name and a link to this thread": "包含你的名字和此会话的链接",
-  "Feedback": "反馈"
+  "Feedback": "反馈",
+  "Paste as is": "按原样粘贴",
+  "Store for this thread": "存储到此会话",
+  "Store as variables": "存储为变量",
+  "Store as variable": "存储为变量",
+  "Storing": "存储中",
+  "Check before pasting": "粘贴前请检查",
+  "That looks like a secret": "这看起来像密钥",
+  "Variable name": "变量名称",
+  "This name is already in the variables sheet": "变量表中已有此名称",
+  "Use a different name for each variable": "请为每个变量使用不同的名称",
+  "Share these encrypted variables with every thread in this project": "将此加密变量分享给此项目中的所有会话",
+  "Share this encrypted variable with every thread in this project": "将此加密变量分享给此项目中的所有会话",
+  "Encrypt the values for this thread and paste only the variable names": "加密这些值供此会话使用，只粘贴变量名",
+  "Encrypt the value for this thread and paste only the variable name": "加密此值供此会话使用，只粘贴变量名",
+  "Paste only the names and encrypt the values when this thread starts": "只粘贴变量名，会话启动时再加密值",
+  "Paste only the name and encrypt the value when this thread starts": "只粘贴变量名，会话启动时再加密值"
 }

@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：密钥粘贴对话框文案（`N secrets in this paste`、`Encrypt the values for this thread…`、`Paste as is`、`Store for this thread`、`Storing`、`Variable name`、`Check before pasting` 等 16 条 + 模板）。
+
 - 补：反馈确认卡片文案（`Send this feedback to the Capy team?`、`Includes your name and a link to this thread`、`Feedback`）。
 
 - 补：环境变量请求卡片文案（`Paste value`、`Save to project`、`Save all`、`Values go to the machines, never the chat`、`Needs you, the run waits on this`、`Retry loading instructions` 等）及 `Add VAR` / `Value of VAR` 模板。
