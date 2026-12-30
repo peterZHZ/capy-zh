@@ -3915,5 +3915,8 @@
   "Needs you, the run waits on this": "待你处理，运行正在等待",
   "Retry loading instructions": "重新加载指令",
   "Loading instructions…": "正在加载指令…",
-  "Could not send Done": "无法发送「完成」"
+  "Could not send Done": "无法发送「完成」",
+  "Send this feedback to the Capy team?": "将此反馈发送给 Capy 团队？",
+  "Includes your name and a link to this thread": "包含你的名字和此会话的链接",
+  "Feedback": "反馈"
 }
