@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：服务器无法运行提示（`No machine can run this server now`）。
+
 - 补：消息操作提示（`Read when the current response finishes`、`Sends when the current run finishes`）。
 
 - 补：探索分类下拉（`Categories`、`Monitoring`、`Deployment`、`Database`、`Design`、`Payments`、`Productivity`）。

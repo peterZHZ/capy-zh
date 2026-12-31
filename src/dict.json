@@ -4112,5 +4112,6 @@
   "Payments": "支付",
   "Productivity": "效率",
   "Read when the current response finishes": "当前回复结束后朗读",
-  "Sends when the current run finishes": "当前运行结束后发送"
+  "Sends when the current run finishes": "当前运行结束后发送",
+  "No machine can run this server now": "目前没有机器能运行此服务器"
 }
