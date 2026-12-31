@@ -4151,5 +4151,12 @@
   "Pin the thread to your Pinned folder, or unpin it": "将会话置顶到「已置顶」文件夹，或取消置顶",
   "Whole-reply controls": "整条回复控制",
   "The pin flags, as the whole reply": "置顶标志，作为整条回复",
-  "Show this list, only to you": "仅向你显示此列表"
+  "Show this list, only to you": "仅向你显示此列表",
+  "No sign in": "无需登录",
+  "No sign in, runs on each thread's machine": "无需登录，在每个会话的机器上运行",
+  "No sign in, the key goes with every request": "无需登录，密钥随每次请求发送",
+  "Node.js on the machine": "机器上的 Node.js",
+  "Needs Node.js on the machine": "需要机器上安装 Node.js",
+  "First listing in Explore, at the pinned commit": "在探索中的首次上架，固定于该提交",
+  "Both automations are created when you install, on or off as set here": "安装时会创建这两个自动化，按此处设置开启或关闭"
 }
