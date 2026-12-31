@@ -124,6 +124,59 @@ function Show-FailureTip($msg) {
 $conns = @{}
 $failCount = 0
 $failedStamp = ""
+# 主进程 Node inspector 端口（启动器用 --inspect 打开），用于翻译原生托盘右键菜单
+$inspectPort = $Port + 100
+$trayPatched = $false
+$trayConn = $null
+$trayPatchScript = @'
+(() => {
+  try {
+    if (globalThis.__capyZhTray) { return "skip"; }
+    let req = null;
+    try { if (typeof require === "function") { req = require; } } catch (e) {}
+    if (!req && process.getBuiltinModule) {
+      try { req = process.getBuiltinModule("module").createRequire(process.cwd() + "/capy-zh-inspect.js"); } catch (e) {}
+    }
+    if (!req) { return "no-require"; }
+    const el = req("electron");
+    const Menu = el && el.Menu;
+    if (!Menu || typeof Menu.buildFromTemplate !== "function") { return "no-menu"; }
+    const D = {"New Thread":"新建会话","Needs you":"待你处理","Unread":"未读","View all threads…":"查看所有会话…","Stop computer use":"停止电脑操作","Computer Use":"电脑操作","Permissions granted":"已授予权限","Two permissions needed":"需要两项权限","Permission needed":"需要一项权限"};
+    const RES = [[/^Stop · (.+)$/,"停止 · $1"],[/^Quit (.+)$/,"退出 $1"],[/^Keeping awake · recent activity$/,"保持唤醒 · 最近有活动"],[/^Keeping awake · (\d+) workspaces? running$/,"保持唤醒 · $1 个工作区运行中"],[/^Grant (.+)…$/,"授予 $1…"]];
+    const tr = (s) => {
+      if (typeof s !== "string") { return s; }
+      if (Object.prototype.hasOwnProperty.call(D, s)) { return D[s]; }
+      for (let i = 0; i < RES.length; i++) {
+        const mm = s.match(RES[i][0]);
+        if (mm) { return RES[i][1].replace(/\$(\d)/g, (_, k) => mm[k]); }
+      }
+      return s;
+    };
+    const walk = (arr) => Array.isArray(arr) ? arr.map((it) => {
+      if (!it || typeof it !== "object") { return it; }
+      const out = Object.assign({}, it);
+      if (typeof out.label === "string") { out.label = tr(out.label); }
+      if (Array.isArray(out.submenu)) { out.submenu = walk(out.submenu); }
+      return out;
+    }) : arr;
+    const orig = Menu.buildFromTemplate;
+    if (!orig.__capyZhWrapped) {
+      const wrapped = function (tpl) { return orig.call(Menu, walk(tpl)); };
+      wrapped.__capyZhWrapped = true;
+      Menu.buildFromTemplate = wrapped;
+    }
+    globalThis.__capyZhTray = true;
+    try {
+      const pm = el.powerMonitor;
+      if (pm && typeof pm.emit === "function") {
+        pm.emit("lock-screen");
+        setTimeout(() => { try { pm.emit("unlock-screen"); } catch (e) {} }, 150);
+      }
+    } catch (e) {}
+    return "patched";
+  } catch (e) { return "err:" + String(e && e.message || e); }
+})()
+'@
 Log "注入器启动"
 while ($true) {
   if (-not (Get-Process Capy -ErrorAction SilentlyContinue)) {
@@ -218,6 +271,43 @@ while ($true) {
       $c = $conns[$k]
       if ($c.ws) { try { $c.ws.Dispose() } catch {} }
       $conns.Remove($k)
+    }
+  }
+  # 托盘右键菜单是主进程的原生菜单，页面 DOM 注入够不到；通过 --inspect 连主进程，
+  # 包装 Menu.buildFromTemplate 把菜单项标签翻成中文（只打一次，重复注入返回 skip）
+  if (-not $trayPatched) {
+    try {
+      $ml = Invoke-RestMethod -Uri ("http://127.0.0.1:" + $inspectPort + "/json/list") -TimeoutSec 1
+      $mt = @($ml | Where-Object { $_.webSocketDebuggerUrl } | Select-Object -First 1)
+      if ($mt.Count -gt 0) {
+        if ($null -eq $trayConn) {
+          $trayConn = @{ ws = $null; buf = (New-Object byte[] 65536); recvTask = $null; sb = (New-Object System.Text.StringBuilder) }
+        }
+        if ($null -eq $trayConn.ws -or $trayConn.ws.State -ne "Open") {
+          if ($trayConn.ws) { try { $trayConn.ws.Dispose() } catch {} }
+          $trayConn.ws = [System.Net.WebSockets.ClientWebSocket]::new()
+          $trayConn.recvTask = $null
+          $null = $trayConn.sb.Clear()
+          $ct = $trayConn.ws.ConnectAsync([Uri]$mt[0].webSocketDebuggerUrl, [Threading.CancellationToken]::None)
+          if (-not $ct.Wait(3000)) { throw "inspect 连接超时" }
+        }
+        $tr = Send-Cdp $trayConn 21 "Runtime.evaluate" @{ expression = $trayPatchScript; returnByValue = $true }
+        $tv = $null
+        if ($tr -and $tr.result -and $tr.result.result) { $tv = [string]$tr.result.result.value }
+        if ($tv -eq "patched") {
+          $trayPatched = $true
+          Log "托盘菜单汉化已注入"
+          try { $trayConn.ws.Dispose() } catch {}
+          $trayConn = $null
+        } elseif ($tv -eq "skip") {
+          $trayPatched = $true
+          try { $trayConn.ws.Dispose() } catch {}
+          $trayConn = $null
+        }
+      }
+    } catch {
+      if ($trayConn -and $trayConn.ws) { try { $trayConn.ws.Dispose() } catch {} }
+      $trayConn = $null
     }
   }
   Start-Sleep -Milliseconds 2000

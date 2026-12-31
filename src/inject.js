@@ -137,6 +137,8 @@
     [/^Continue on (.+)$/, m => "在 " + m[1] + " 上继续"],
     [/^Waiting on installing (.+) via winget$/, m => "正在通过 winget 安装 " + m[1]],
     [/^Waiting on installing (.+)$/, m => "正在安装 " + m[1]],
+    [/^Message (.+) from Slack and follow its replies there$/, m => "在 Slack 中给 " + m[1] + " 发消息，并在那里跟进回复"],
+    [/^Mention Capy with (.+) in any channel or DM$/, m => "在任何频道或私信中提及 Capy 时带上 " + m[1]],
     [/^Message (.+)$/, m => "给 " + m[1] + " 发消息"],
     [/^Keep awake (\d+)h$/, m => "保持唤醒 " + m[1] + " 小时"],
     [/^Connect (.+) to continue$/, m => "连接 " + sub(m[1]) + " 以继续"],

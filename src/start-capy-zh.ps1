@@ -100,7 +100,7 @@ if (-not (Test-Cdp)) {
     if ($still) { $still | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
   }
   # 用 CreateProcess(CREATE_NO_WINDOW) 启动 Capy：不继承启动器控制台，也不受 Windows Terminal 影响
-  $capyArgs = "--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1"
+  $capyArgs = "--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1 --inspect=127.0.0.1:" + ($Port + 100)
   $launched = $false
   try {
     if (-not ("CapyZhSpawner" -as [type])) {
