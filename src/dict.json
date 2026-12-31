@@ -4110,5 +4110,7 @@
   "Database": "数据库",
   "Design": "设计",
   "Payments": "支付",
-  "Productivity": "效率"
+  "Productivity": "效率",
+  "Read when the current response finishes": "当前回复结束后朗读",
+  "Sends when the current run finishes": "当前运行结束后发送"
 }

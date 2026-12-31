@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：消息操作提示（`Read when the current response finishes`、`Sends when the current run finishes`）。
+
 - 补：探索分类下拉（`Categories`、`Monitoring`、`Deployment`、`Database`、`Design`、`Payments`、`Productivity`）。
 
 - 补：已安装插件详情、插件更新、MCP 服务器配置页与 Captain 列表文案（`No update is waiting for review`、`Roll back`、`Loading plugins and MCP servers`、`Server updated`、`Your connection`、`Test changes` 等 71 条）。
