@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：已安装插件详情页文案（`On in every member's threads`、`Not checked`、`… from the marketplace, added …`、`by …, listed by Capy`、`Turn … off for everyone?` 等 10 条 + 模板）。
+
 - 补：插件详情页模板（`Set up …`、`Switch on …`、`Installed in …`、`Needs …`、`Signs in to … after Install`、`Connects to …`、`N MCP server(s)`、`No sign in, runs on each thread's machine`、`First listing in Explore, at the pinned commit` 等）。
 
 - 新增：启动器给 Capy 加 `--inspect`，注入器连主进程把 `Menu.buildFromTemplate` 包一层，翻译原生托盘右键菜单（`New Thread`、`Needs you`、`Unread`、`View all threads…`、`Stop computer use`、`Keeping awake · …`、`Quit Capy` 等）；无需修改安装目录里的文件。

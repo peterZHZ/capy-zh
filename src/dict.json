@@ -4158,5 +4158,15 @@
   "Node.js on the machine": "机器上的 Node.js",
   "Needs Node.js on the machine": "需要机器上安装 Node.js",
   "First listing in Explore, at the pinned commit": "在探索中的首次上架，固定于该提交",
-  "Both automations are created when you install, on or off as set here": "安装时会创建这两个自动化，按此处设置开启或关闭"
+  "Both automations are created when you install, on or off as set here": "安装时会创建这两个自动化，按此处设置开启或关闭",
+  "On in every member's threads": "在所有成员的会话中开启",
+  "On in your threads": "在你的会话中开启",
+  "Off until you turn it on": "关闭，直到你开启",
+  "Off until an admin turns it on": "关闭，直到管理员开启",
+  "Not checked": "未检查",
+  "Not checked yet": "尚未检查",
+  "First listing in Explore, at the pinned commit.": "在探索中的首次上架，固定于该提交。",
+  "Missing permissions": "缺少权限",
+  "Needs reconnect": "需要重新连接",
+  "Connected · no tools": "已连接 · 无工具"
 }
