@@ -286,6 +286,10 @@
       return base + "，使用组织的 API 密钥";
     }],
     [/^Stored for (you|the organization) and used by the (.+?) servers?, (nobody else|members) can['’]t read (it|them) back$/, m => "为" + (m[1] === "you" ? "你" : "组织") + "保存，由 " + m[2] + " 服务器使用，" + (m[3] === "members" ? "成员" : "其他人") + "无法读回"],
+    // 退出 / 托盘退出确认
+    [/^Checking for active threads on this (.+)$/, m => "正在检查这台 " + m[1] + " 上的活跃会话"],
+    [/^Quitting may interrupt threads running on this (.+)$/, m => "退出可能会中断在这台 " + m[1] + " 上运行的会话"],
+    [/^Threads can['’]t use this (.+?)['’]s folders until you reopen Capy$/, m => "在重新打开 Capy 之前，会话无法使用这台 " + m[1] + " 的文件夹"],
     // 环境变量请求卡片：Add DASHSCOPE_API_KEY / Value of DASHSCOPE_API_KEY
     [/^Add ([A-Z][A-Z0-9_]*(?:, ?[A-Z][A-Z0-9_]*)*(?: and [A-Z][A-Z0-9_]*)?)$/, m => "添加 " + m[1]],
     [/^Value of ([A-Za-z0-9_.-]+)$/, m => m[1] + " 的值"]

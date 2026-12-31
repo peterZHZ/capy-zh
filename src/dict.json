@@ -4021,5 +4021,16 @@
   "It does not work": "无法使用",
   "It looks unsafe": "看起来不安全",
   "It does not do what it says": "功能与描述不符",
-  "It is out of date": "已过时"
+  "It is out of date": "已过时",
+  "No settings found": "未找到设置",
+  "Search threads, actions, settings…": "搜索会话、操作、设置…",
+  "Start a workspace for your team and projects": "为你的团队和项目创建工作区",
+  "Join an existing organization": "加入现有组织",
+  "Set up a shared workspace for your team": "为你的团队设置共享工作区",
+  "No organizations available": "没有可用的组织",
+  "This thread was stopped on its computer moments ago": "此会话刚刚在它的电脑上被停止",
+  "Quit without checking for active threads?": "不检查活跃会话就直接退出？",
+  "Quit Capy?": "退出 Capy？",
+  "Don’t ask when no threads are running": "没有会话运行时不再询问",
+  "Quit anyway": "仍然退出"
 }
