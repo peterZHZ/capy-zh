@@ -111,7 +111,7 @@ They do three things only: start a process, connect to the local WebSocket on po
 - Only supports the Capy **desktop** app (Electron); the web version is better served by a browser extension
 - New strings added in later Capy versions appear in English until the dictionary is updated
 - Chinese only affects UI labels; model output, thread content, and your files are untouched
-- The system tray icon's right-click menu is built by Capy's main process with Electron's native Menu, outside the page DOM, so CDP injection cannot translate it and it stays in English (New Thread, Needs you, Unread, View all threads…, Quit Capy, and so on); the native right-click context menu inside the window is the same
+- The system tray icon's right-click menu is built by Capy's main process with Electron's native Menu: the launcher starts Capy with `--inspect` and the injector wraps `Menu.buildFromTemplate` over the main-process inspector, so those items are translated (New Thread, Needs you, Unread, View all threads…, Quit Capy, and so on). Right-click menus rendered in the page DOM are translated by page injection; native menus that are not rendered by the page (such as the system text-field menu) stay in the system language
 
 ## Disclaimer
 
