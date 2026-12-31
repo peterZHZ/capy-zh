@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 修：颜色主题名被误翻（主题 `Absolutely`→「当然」、`Hub`→「中心」、`One`→「一个」），移除这 3 条词典，主题名保持原文。
+
 - 补：已安装插件详情页文案（`On in every member's threads`、`Not checked`、`… from the marketplace, added …`、`by …, listed by Capy`、`Turn … off for everyone?` 等 10 条 + 模板）。
 
 - 补：插件详情页模板（`Set up …`、`Switch on …`、`Installed in …`、`Needs …`、`Signs in to … after Install`、`Connects to …`、`N MCP server(s)`、`No sign in, runs on each thread's machine`、`First listing in Explore, at the pinned commit` 等）。
