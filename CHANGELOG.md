@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：已安装插件详情、插件更新、MCP 服务器配置页与 Captain 列表文案（`No update is waiting for review`、`Roll back`、`Loading plugins and MCP servers`、`Server updated`、`Your connection`、`Test changes` 等 71 条）。
+
 - 补：托盘退出确认对话框文案（`Quit Capy?`、`Threads can’t use this PC’s folders until you reopen Capy`、`Don’t ask when no threads are running`、`Quit anyway` 等 11 条 + 模板）。
 
 - 补：插件详情/添加页与探索详情文案（`Marketplace, listed by Capy`、`Made by`、`The MCP servers this plugin runs`、`Runs in the cloud`、`On for every member, admins manage it`、`Leave blank to keep current`、`Send report` 等 68 条），以及插件运行方式与密钥说明模板。
