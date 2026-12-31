@@ -109,6 +109,7 @@ powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1 -Port 9334
 - 只支持 Capy **桌面版**（Electron），网页版用浏览器插件更合适
 - 新版本新增的文案会先显示英文，需要补词
 - 中文只影响界面文案，不影响模型输出、会话内容和你的文件
+- 系统托盘（任务栏通知区）图标的右键菜单由 Capy 主进程用 Electron 原生 Menu 构建，不在页面 DOM 里，CDP 注入无法翻译，会保持英文（New Thread、Needs you、Unread、View all threads…、Quit Capy 等）；窗口内右键弹出的原生菜单同理
 
 ## 免责声明
 
