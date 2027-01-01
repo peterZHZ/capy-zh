@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：用户菜单与年度回顾（`Finish setting up`、`Your 2026 in Capy` 模板）、侧栏提示、组织/项目设置、表单校验等 51 条文案（`Read-only`/`Read-write`、`Show built-in view`、`Signed out`、`Paste a link`、`Save anyway`、`Submit for approval` 等）。
+
 - 补：新手引导「连接 Slack 或 Linear」步骤文案（`Skip this step`、`Start threads from Slack messages or Linear issues`、`Connect Slack or Linear`）。
 
 - 补：会话因额度暂停提示模板（`（会话） is held for Capy credits`、`N crew threads are held …` 及各种暂停原因）。
