@@ -4167,5 +4167,8 @@
   "Needs reconnect": "需要重新连接",
   "Connected · no tools": "已连接 · 无工具",
   "Open thread": "打开会话",
-  "Paused: this organization is out of credits. Add credits, pick a plan, or switch to a free model, and this thread picks up where it stopped.": "已暂停：此组织的抵扣金已用完。添加抵扣金、选择套餐或切换到免费模型后，此会话会从停止处继续。"
+  "Paused: this organization is out of credits. Add credits, pick a plan, or switch to a free model, and this thread picks up where it stopped.": "已暂停：此组织的抵扣金已用完。添加抵扣金、选择套餐或切换到免费模型后，此会话会从停止处继续。",
+  "Skip this step": "跳过此步骤",
+  "Start threads from Slack messages or Linear issues": "从 Slack 消息或 Linear 问题启动会话",
+  "Connect Slack or Linear": "连接 Slack 或 Linear"
 }
