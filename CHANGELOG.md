@@ -19,7 +19,7 @@
 
 - 补：插件详情页模板（`Set up …`、`Switch on …`、`Installed in …`、`Needs …`、`Signs in to … after Install`、`Connects to …`、`N MCP server(s)`、`No sign in, runs on each thread's machine`、`First listing in Explore, at the pinned commit` 等）。
 
-- 新增：启动器给 Capy 加 `--inspect`，注入器连主进程把 `Menu.buildFromTemplate` 包一层，翻译原生托盘右键菜单（`New Thread`、`Needs you`、`Unread`、`View all threads…`、`Stop computer use`、`Keeping awake · …`、`Quit Capy` 等）；无需修改安装目录里的文件。
+- 新增：托盘右键菜单汉化（主进程原生 Menu）：Capy 的 Electron fuse 关闭了 Node inspector，启动器启动前把 Capy.exe 的 EnableNodeCliInspectArguments fuse 翻回开启（只改 1 个字节；Capy 自动更新后 exe 会还原，下次从启动器启动时自动再翻），以 `--inspect` 启动，注入器连主进程把 `Menu.buildFromTemplate` 包一层翻译菜单项（`New Thread`、`Needs you`、`Unread`、`View all threads…`、`Stop computer use`、`Keeping awake · …`、`Quit Capy` 等）。
 - 补：Captain 设置 → Slack 页与 Slack 指令、Captain 目标/限制/规则、Slack 快捷键说明等 38 条文案（`Mention Capy with captain=… in any channel or DM`、`Directives like captain= and model= you can write in Slack`、`Message … from Slack and follow its replies there` 模板等）。
 
 - 补：服务器无法运行提示（`No machine can run this server now`）。

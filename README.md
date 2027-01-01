@@ -109,7 +109,7 @@ powershell -ExecutionPolicy Bypass -File .\src\start-capy-zh.ps1 -Port 9334
 - 只支持 Capy **桌面版**（Electron），网页版用浏览器插件更合适
 - 新版本新增的文案会先显示英文，需要补词
 - 中文只影响界面文案，不影响模型输出、会话内容和你的文件
-- 系统托盘（任务栏通知区）图标的右键菜单由 Capy 主进程用 Electron 原生 Menu 构建：启动器会给 Capy 加 `--inspect`，注入器通过主进程 inspector 包装 `Menu.buildFromTemplate` 来翻译这些菜单项（New Thread、Needs you、Unread、View all threads…、Quit Capy 等）。窗口内由页面 DOM 渲染的右键菜单走页面注入翻译；不是页面渲染的原生菜单（如文本框系统菜单）保持系统语言
+- 系统托盘（任务栏通知区）图标的右键菜单由 Capy 主进程用 Electron 原生 Menu 构建：Capy 的 Electron fuse 关掉了 `--inspect`，启动器启动前会把这个 fuse 开关位翻回开启（只改 Capy.exe 的 1 个字节；Capy 更新后 exe 会被还原，下次从启动器启动时自动重新应用），用 `--inspect` 启动后注入器通过主进程 inspector 包装 `Menu.buildFromTemplate` 来翻译这些菜单项（New Thread、Needs you、Unread、View all threads…、Quit Capy 等）。窗口内由页面 DOM 渲染的右键菜单走页面注入翻译；不是页面渲染的原生菜单（如文本框系统菜单）保持系统语言
 
 ## 免责声明
 

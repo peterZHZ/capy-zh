@@ -99,8 +99,46 @@ if (-not (Test-Cdp)) {
     $still = Get-Process Capy -ErrorAction SilentlyContinue
     if ($still) { $still | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
   }
+  # 托盘右键菜单是主进程的原生菜单：启动器用 --inspect 打开主进程调试端口，注入器连上去包装 Menu.buildFromTemplate。
+  # Capy 关掉了 Electron 的 EnableNodeCliInspectArguments fuse，这里启动前把 exe 里的这一个开关位翻回 1（只改 1 个字节；
+  # Capy 自动更新后 exe 会还原，下次从启动器启动时会再翻一次）
+  $inspectOk = $false
+  try {
+    if (-not ("CapyZhFuse" -as [type])) {
+      Add-Type -TypeDefinition @"
+using System;
+using System.IO;
+using System.Text;
+public static class CapyZhFuse {
+  public static string EnableInspect(string path) {
+    byte[] buf = File.ReadAllBytes(path);
+    byte[] s = Encoding.ASCII.GetBytes("dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX");
+    int found = -1;
+    for (int i = buf.Length - s.Length; i >= 0; i--) {
+      bool ok = true;
+      for (int j = 0; j < s.Length; j++) { if (buf[i + j] != s[j]) { ok = false; break; } }
+      if (ok) { found = i; break; }
+    }
+    if (found < 0) { return "no-sentinel"; }
+    int verOff = found + s.Length;
+    if (buf[verOff] != 1) { return "unknown-version"; }
+    int wireLen = buf[verOff + 1];
+    if (wireLen < 4) { return "short-wire"; }
+    int idx = verOff + 2 + 3;
+    if (buf[idx] == 0x31) { return "already"; }
+    buf[idx] = 0x31;
+    File.WriteAllBytes(path, buf);
+    return "flipped";
+  }
+}
+"@
+    }
+    $fuseState = [CapyZhFuse]::EnableInspect($exe)
+    $inspectOk = ($fuseState -eq "flipped" -or $fuseState -eq "already")
+  } catch { $inspectOk = $false }
   # 用 CreateProcess(CREATE_NO_WINDOW) 启动 Capy：不继承启动器控制台，也不受 Windows Terminal 影响
-  $capyArgs = "--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1 --inspect=127.0.0.1:" + ($Port + 100)
+  $capyArgs = "--remote-debugging-port=" + $Port + " --remote-debugging-address=127.0.0.1"
+  if ($inspectOk) { $capyArgs += " --inspect=127.0.0.1:" + ($Port + 100) }
   $launched = $false
   try {
     if (-not ("CapyZhSpawner" -as [type])) {
