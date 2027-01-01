@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：会话因额度暂停提示模板（`（会话） is held for Capy credits`、`N crew threads are held …` 及各种暂停原因）。
+
 - 修：颜色主题名被误翻（主题 `Absolutely`→「当然」、`Hub`→「中心」、`One`→「一个」），移除这 3 条词典，主题名保持原文。
 
 - 补：已安装插件详情页文案（`On in every member's threads`、`Not checked`、`… from the marketplace, added …`、`by …, listed by Capy`、`Turn … off for everyone?` 等 10 条 + 模板）。
