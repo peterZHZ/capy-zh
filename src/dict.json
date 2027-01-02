@@ -4257,5 +4257,6 @@
   "Each row can be set back on its own": "每一行都可以单独改回来",
   "Could not load roles": "无法加载角色",
   "Built-in": "内置",
-  "The free version of this model, supported by ads, is available only in these countries: United States, Canada, United Kingdom, and Australia. Pick the paid version of the same model, or pick another model": "此模型的免费版（含广告）仅在这些国家/地区可用：美国、加拿大、英国和澳大利亚。请选择同一模型的付费版，或选择其他模型"
+  "The free version of this model, supported by ads, is available only in these countries: United States, Canada, United Kingdom, and Australia. Pick the paid version of the same model, or pick another model": "此模型的免费版（含广告）仅在这些国家/地区可用：美国、加拿大、英国和澳大利亚。请选择同一模型的付费版，或选择其他模型",
+  "Region unsupported": "所在地区不支持"
 }
