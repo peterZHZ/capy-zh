@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：免费模型地区限制弹窗被拆成文本片段的两段英文（`The free `、`with ads isn't available in your region,`）。
+
 - 统一术语：24 条把 Issue 译作「工单」的条目改为「问题」，与「新建问题」「问题状态」等保持一致。
 
 - 补：用户菜单与年度回顾（`Finish setting up`、`Your 2026 in Capy` 模板）、侧栏提示、组织/项目设置、表单校验等 51 条文案（`Read-only`/`Read-write`、`Show built-in view`、`Signed out`、`Paste a link`、`Save anyway`、`Submit for approval` 等）。

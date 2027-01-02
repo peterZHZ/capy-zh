@@ -4221,5 +4221,7 @@
   "Ambassador": "大使",
   "Breadcrumb": "面包屑导航",
   "Aside prefix": "旁注前缀",
-  "Something went wrong while loading": "加载时出了点问题"
+  "Something went wrong while loading": "加载时出了点问题",
+  "The free": "免费 ",
+  "with ads isn't available in your region,": "（含广告）在你所在地区不可用，"
 }
