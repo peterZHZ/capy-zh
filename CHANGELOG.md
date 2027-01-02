@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：组织角色/权限页文案（`Restrict Members`、`New projects from the app and imports`、`Everything a Member can do, and only Admins can`、`Built-in` 等 27 条）。
+
 - 补：智能体配置/评审指令页文案（`How thorough Capy is…`、`Write the best practices Capy should follow…`、示例指令 3 条等 6 条）。
 
 - 补：免费模型地区限制弹窗被拆成文本片段的两段英文（`The free `、`with ads isn't available in your region,`）。
