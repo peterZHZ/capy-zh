@@ -319,6 +319,7 @@
     // 会话因额度/模型不可用暂停："{code} is held for Capy credits"
     [/^(.+) is held (for Capy credits|on a turned-off connection|after a refused request|on a signed-out subscription|on a rejected key|by organization model policy|because this model is turned off|on a plan with no models Capy can use|because its subscription no longer serves this model|at a usage cap|on a spend limit|on a rate limit|on a usage limit|on model access)$/, m => m[1] + " 已暂停：" + (HOLD_REASON[m[2]] || m[2])],
     [/^Your (\d{4}) in Capy$/, m => "你的 " + m[1] + " · Capy 年度回顾"],
+    [/^(.+) stopped: region unsupported$/, m => m[1] + " 已停止：所在地区不支持"],
     [/^(\d+) crew threads are held (for Capy credits|on a turned-off connection|after a refused request|on a signed-out subscription|on a rejected key|by organization model policy|because this model is turned off|on a plan with no models Capy can use|because its subscription no longer serves this model|at a usage cap|on a spend limit|on a rate limit|on a usage limit|on model access)$/, m => "有 " + m[1] + " 个队员会话已暂停：" + (HOLD_REASON[m[2]] || m[2])],
     // 退出 / 托盘退出确认
     [/^Checking for active threads on this (.+)$/, m => "正在检查这台 " + m[1] + " 上的活跃会话"],

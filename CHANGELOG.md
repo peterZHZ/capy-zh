@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：地区限制停止提示（`… stopped: region unsupported` 模板与免费版仅限部分国家/地区的整句）。
+
 - 补：组织角色/权限页文案（`Restrict Members`、`New projects from the app and imports`、`Everything a Member can do, and only Admins can`、`Built-in` 等 27 条）。
 
 - 补：智能体配置/评审指令页文案（`How thorough Capy is…`、`Write the best practices Capy should follow…`、示例指令 3 条等 6 条）。
