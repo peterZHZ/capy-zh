@@ -4223,5 +4223,11 @@
   "Aside prefix": "旁注前缀",
   "Something went wrong while loading": "加载时出了点问题",
   "The free": "免费 ",
-  "with ads isn't available in your region,": "（含广告）在你所在地区不可用，"
+  "with ads isn't available in your region,": "（含广告）在你所在地区不可用，",
+  "How thorough Capy is, what it follows, and what it skips": "Capy 审查的细致程度，以及它遵循什么、跳过什么",
+  "Write the best practices Capy should follow on every review, or start from an example": "写下 Capy 每次评审都应遵循的最佳实践，或从示例开始",
+  "Flag API endpoints that skip the authorization check": "标记跳过授权检查的 API 端点",
+  "Prefer the shared query helpers over raw SQL": "优先使用共享查询辅助函数而不是原生 SQL",
+  "Do not flag snapshot or generated file changes": "不要标记快照或生成文件的改动",
+  "Best practices and conventions Capy follows on every review": "Capy 每次评审都遵循的最佳实践与约定"
 }

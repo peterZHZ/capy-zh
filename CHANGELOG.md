@@ -9,6 +9,8 @@
 
 代码审计修复。
 
+- 补：智能体配置/评审指令页文案（`How thorough Capy is…`、`Write the best practices Capy should follow…`、示例指令 3 条等 6 条）。
+
 - 补：免费模型地区限制弹窗被拆成文本片段的两段英文（`The free `、`with ads isn't available in your region,`）。
 
 - 统一术语：24 条把 Issue 译作「工单」的条目改为「问题」，与「新建问题」「问题状态」等保持一致。
